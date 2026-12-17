@@ -16,6 +16,7 @@ import { useApp } from '@/store/AppContext';
 
 export default function AuthModal() {
   const {
+    t,
     authModalOpen,
     authModalMode,
     openAuthModal,
@@ -40,12 +41,12 @@ export default function AuthModal() {
     setSuccessMsg(null);
 
     if (!email || !password) {
-      setErrorMsg('Please enter both email and password.');
+      setErrorMsg(t('errEmailPasswordRequired'));
       return;
     }
 
     if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters long.');
+      setErrorMsg(t('errPasswordMin6'));
       return;
     }
 
@@ -78,7 +79,7 @@ export default function AuthModal() {
         }
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Authentication failed');
+      setErrorMsg(err.message || t('errAuthFailed'));
     } finally {
       setLoading(false);
     }
@@ -109,7 +110,7 @@ export default function AuthModal() {
             <button
               onClick={closeAuthModal}
               className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              aria-label="Close"
+              aria-label={t('close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -119,13 +120,13 @@ export default function AuthModal() {
                 <Sparkles className="w-5 h-5 text-white" />
               </div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                {authModalMode === 'register' ? 'Create Account' : 'Welcome Back'}
+                {authModalMode === 'register' ? t('createAccount') : t('welcomeBack')}
               </h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {authModalMode === 'register'
-                ? 'Register with your email and password to access personalized schemes.'
-                : 'Sign in to access your stored profile details and recommendations.'}
+                ? t('modalRegisterSub')
+                : t('modalLoginSub')}
             </p>
           </div>
 
@@ -144,7 +145,7 @@ export default function AuthModal() {
                   : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
-              Sign In
+              {t('signIn')}
               {authModalMode === 'login' && (
                 <motion.div
                   layoutId="authTab"
@@ -165,7 +166,7 @@ export default function AuthModal() {
                   : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
-              Create Account
+              {t('createAccount')}
               {authModalMode === 'register' && (
                 <motion.div
                   layoutId="authTab"
@@ -202,7 +203,7 @@ export default function AuthModal() {
             {authModalMode === 'register' && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Full Name (Optional)
+                  {t('fullNameOptional')}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
@@ -210,7 +211,7 @@ export default function AuthModal() {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter your name"
+                    placeholder={t('enterYourName')}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 focus:bg-white dark:focus:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/30 focus:border-royal-500 transition-all"
                   />
                 </div>
@@ -219,7 +220,7 @@ export default function AuthModal() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Email Address <span className="text-rose-500">*</span>
+                {t('emailAddress')} <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
@@ -228,7 +229,7 @@ export default function AuthModal() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder={t('emailPlaceholder')}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 focus:bg-white dark:focus:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/30 focus:border-royal-500 transition-all"
                 />
               </div>
@@ -236,7 +237,7 @@ export default function AuthModal() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Password <span className="text-rose-500">*</span>
+                {t('passwordLabel')} <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
@@ -246,13 +247,14 @@ export default function AuthModal() {
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder={t('atLeast6Chars')}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 focus:bg-white dark:focus:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/30 focus:border-royal-500 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={t('togglePasswordVisibility')}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -269,7 +271,7 @@ export default function AuthModal() {
               ) : (
                 <>
                   <span>
-                    {authModalMode === 'register' ? 'Create Account' : 'Sign In'}
+                    {authModalMode === 'register' ? t('createAccount') : t('signIn')}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </>
@@ -277,7 +279,7 @@ export default function AuthModal() {
             </button>
 
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 text-[11px] text-slate-500 leading-relaxed text-center">
-              🔒 Your credentials and profile details are encrypted & secured.
+              {t('securityNoteModal')}
             </div>
           </form>
         </motion.div>

@@ -34,7 +34,8 @@ export default function Footer() {
             <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
               <li><Link to="/" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">{t('home')}</Link></li>
               <li><Link to="/chat" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">{t('chat')}</Link></li>
-              <li><Link to="/recommend" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">{t('recommend')}</Link></li>
+              <li><Link to="/browse" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">{t('browseAllSchemes')}</Link></li>
+              <li><Link to="/recommend" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">{t('personalisedRecommendation')}</Link></li>
               <li><Link to="/dashboard" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">{t('dashboard')}</Link></li>
             </ul>
           </div>
@@ -43,7 +44,7 @@ export default function Footer() {
             <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
               {categories.map((cat) => (
                 <li key={cat}>
-                  <Link to="/recommend" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">
+                  <Link to="/browse" className="hover:text-royal-600 dark:hover:text-royal-400 transition-colors">
                     {tCategory(cat)}
                   </Link>
                 </li>

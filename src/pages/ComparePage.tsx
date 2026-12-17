@@ -5,7 +5,7 @@ import { getSchemeById, daysUntil } from '@/data/schemes';
 import { useApp } from '@/store/AppContext';
 
 export default function ComparePage() {
-  const { compareIds, setCompareIds, t, tCategory, localizeScheme, lang } = useApp();
+  const { compareIds, setCompareIds, t, tCategory, localizeScheme } = useApp();
   const rawSchemes = compareIds.map((id) => getSchemeById(id)).filter(Boolean);
 
   if (rawSchemes.length < 2) {
@@ -16,7 +16,7 @@ export default function ComparePage() {
         <p className="text-slate-600 dark:text-slate-400 mb-6 max-w-md mx-auto leading-relaxed">
           {t('compareEmptySub')}
         </p>
-        <Link to="/" className="btn-primary inline-flex">
+        <Link to="/browse" className="btn-primary inline-flex">
           <ArrowLeft className="w-4 h-4" />
           {t('browseSchemes')}
         </Link>
@@ -47,12 +47,7 @@ export default function ComparePage() {
       label: t('colDocuments'),
       render: (s) => (
         <span className="text-sm">
-          {s.documents.length}{' '}
-          {lang === 'ta'
-            ? 'தேவையான ஆவணங்கள்'
-            : lang === 'hi'
-            ? 'आवश्यक दस्तावेज़'
-            : 'documents required'}
+          {t('docsRequiredCount').replace('{n}', String(s.documents.length))}
         </span>
       ),
     },
@@ -80,14 +75,11 @@ export default function ComparePage() {
   const getAiSummary = () => {
     const s1 = schemes[0]!;
     const s2 = schemes[1]!;
-
-    if (lang === 'ta') {
-      return `${s1.name} திட்டம் உங்களுக்கு ${s1.benefits[0]} முன்னுரிமையாக இருந்தால் சிறந்தது. மறுபுறம், ${s2.name} திட்டம் ${s2.benefits[0]} வழங்குகிறது. உங்கள் தேவையின் அடிப்படையில் சிறந்ததைத் தேர்வு செய்யவும்.`;
-    }
-    if (lang === 'hi') {
-      return `${s1.name} आपके लिए तब सबसे उपयुक्त है जब आपकी प्राथमिकता ${s1.benefits[0]} हो। वहीं ${s2.name} योजना ${s2.benefits[0]} प्रदान करती है। अपने व्यक्तिगत लक्ष्यों के अनुसार सही योजना चुनें।`;
-    }
-    return `${s1.name} is best if you prioritize ${s1.benefits[0].toLowerCase()}. ${s2.name} offers ${s2.benefits[0].toLowerCase()}. Choose based on which benefit matters most to your situation.`;
+    return t('aiCompareTemplate')
+      .replace('{s1}', s1.name)
+      .replace('{b1}', s1.benefits[0].toLowerCase())
+      .replace('{s2}', s2.name)
+      .replace('{b2}', s2.benefits[0].toLowerCase());
   };
 
   return (

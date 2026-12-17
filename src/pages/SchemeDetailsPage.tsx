@@ -18,6 +18,7 @@ import {
   GitCompare,
 } from 'lucide-react';
 import { getSchemeById, daysUntil, schemes } from '@/data/schemes';
+import { dateLocales } from '@/data/i18n';
 import { useApp } from '@/store/AppContext';
 
 export default function SchemeDetailsPage() {
@@ -173,11 +174,14 @@ export default function SchemeDetailsPage() {
             <div key={i} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60">
               <p className="text-sm text-slate-600 dark:text-slate-400">{d.label}</p>
               <p className="font-semibold mt-1">
-                {new Date(d.date).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
+                {new Date(d.date).toLocaleDateString(
+                  dateLocales[lang] || 'en-IN',
+                  {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  }
+                )}
               </p>
             </div>
           ))}
@@ -243,13 +247,7 @@ export default function SchemeDetailsPage() {
               rel="noopener noreferrer"
               className="btn-primary gradient-btn text-sm flex items-center gap-2 shadow-soft hover:opacity-95"
             >
-              <span>
-                {lang === 'ta'
-                  ? 'அரசு தளத்தில் விண்ணப்பிக்கவும்'
-                  : lang === 'hi'
-                  ? 'सरकारी पोर्टल पर आवेदन करें'
-                  : 'Apply on Official Portal'}
-              </span>
+              <span>{t('applyOnOfficialPortal')}</span>
               <ExternalLink className="w-4 h-4" />
             </a>
 
@@ -258,13 +256,7 @@ export default function SchemeDetailsPage() {
               className={`btn-secondary text-sm ${applied ? '!text-emerald2-700 !border-emerald2-400 dark:!text-emerald2-300' : ''}`}
             >
               <CheckCircle2 className="w-4 h-4" />
-              {applied
-                ? t('applied')
-                : lang === 'ta'
-                ? 'விண்ணப்பித்ததாக குறிக்கவும்'
-                : lang === 'hi'
-                ? 'आवेदन के रूप में चिह्नित करें'
-                : 'Mark as Applied'}
+              {applied ? t('applied') : t('markAsApplied')}
             </button>
             <button onClick={() => toggleBookmark(rawScheme.id)} className="btn-secondary text-sm">
               {bookmarked ? (
@@ -272,13 +264,7 @@ export default function SchemeDetailsPage() {
               ) : (
                 <Bookmark className="w-4 h-4" />
               )}
-              {bookmarked
-                ? lang === 'ta'
-                  ? 'சேமிக்கப்பட்டது'
-                  : lang === 'hi'
-                  ? 'सहेजा गया'
-                  : 'Saved'
-                : t('bookmark')}
+              {bookmarked ? t('savedShort') : t('bookmark')}
             </button>
             <button onClick={handleShare} className="btn-secondary text-sm">
               <Share2 className="w-4 h-4" />
@@ -305,11 +291,7 @@ export default function SchemeDetailsPage() {
               className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-royal-600 dark:text-royal-400 hover:underline"
             >
               <GitCompare className="w-4 h-4" />
-              {lang === 'ta'
-                ? 'ஒப்பீட்டைப் பார் →'
-                : lang === 'hi'
-                ? 'तुलना देखें →'
-                : 'View comparison →'}
+              {t('viewComparisonArrow')}
             </Link>
           )}
         </div>
@@ -373,18 +355,14 @@ export default function SchemeDetailsPage() {
               <h2 className="font-semibold text-lg">{t('officialWebsite')}</h2>
             </div>
             <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-              Gov Verified
+              {t('govVerified')}
             </span>
           </div>
 
           <div className="space-y-4">
             <div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-1.5 font-medium">
-                {lang === 'ta'
-                  ? 'திட்டத்தின் அதிகாரப்பூர்வ இணையதளம்:'
-                  : lang === 'hi'
-                  ? 'योजना की आधिकारिक वेबसाइट:'
-                  : 'Official Portal Website:'}
+                {t('officialPortalWebsiteLabel')}
               </p>
               <a
                 href={scheme.website}
@@ -399,11 +377,7 @@ export default function SchemeDetailsPage() {
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-2.5">
-                {lang === 'ta'
-                  ? 'அங்கீகரிக்கப்பட்ட அரசு போர்ட்டல் மூலம் ஆன்லைனில் நேரடியாக விண்ணப்பிக்கவும்:'
-                  : lang === 'hi'
-                  ? 'अधिकृत सरकारी पोर्टल के माध्यम से सीधे ऑनलाइन आवेदन करें:'
-                  : 'Apply directly through the authorized government portal:'}
+                {t('applyDirectlyDesc')}
               </p>
               <a
                 href={rawScheme.applyUrl || scheme.website}
@@ -411,13 +385,7 @@ export default function SchemeDetailsPage() {
                 rel="noopener noreferrer"
                 className="w-full py-2.5 px-4 rounded-xl gradient-btn text-white font-semibold text-sm shadow-soft hover:opacity-95 transition-all flex items-center justify-center gap-2 text-center"
               >
-                <span>
-                  {lang === 'ta'
-                    ? 'அரசு தளத்தில் விண்ணப்பிக்கவும்'
-                    : lang === 'hi'
-                    ? 'सरकारी पोर्टल पर ऑनलाइन आवेदन करें'
-                    : 'Apply on Official Government Portal'}
-                </span>
+                <span>{t('applyOnOfficialGovPortal')}</span>
                 <ExternalLink className="w-4 h-4" />
               </a>
             </div>
@@ -433,7 +401,7 @@ export default function SchemeDetailsPage() {
         >
           <div className="flex items-center gap-2.5 mb-4">
             <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/40 flex items-center justify-center">
-              <span className="font-bold text-amber-600 dark:text-amber-400 text-sm">FAQ</span>
+              <span className="font-bold text-amber-600 dark:text-amber-400 text-xs">{t('faqShort')}</span>
             </div>
             <h2 className="font-semibold text-lg">{t('faqs')}</h2>
           </div>
@@ -502,11 +470,7 @@ export default function SchemeDetailsPage() {
       {/* Related schemes */}
       <div className="mt-10">
         <h2 className="font-semibold text-xl mb-4">
-          {lang === 'ta'
-            ? 'தொடர்புடைய பிற திட்டங்கள்'
-            : lang === 'hi'
-            ? 'संबंधित अन्य योजनाएं'
-            : 'Related Schemes'}
+          {t('relatedSchemes')}
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           {schemes

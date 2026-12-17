@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
-import { Lang, translations } from '@/data/i18n';
+import { Lang, translations, stateTranslations } from '@/data/i18n';
 import { Scheme, UserProfile } from '@/data/schemes';
 import { getLocalizedScheme } from '@/data/schemeTranslations';
 
@@ -36,6 +36,7 @@ interface AppContextValue {
   setLang: (l: Lang) => void;
   t: (key: string) => string;
   tCategory: (cat: string) => string;
+  tState: (state: string) => string;
   localizeScheme: (scheme: Scheme) => Scheme;
   bookmarks: string[];
   toggleBookmark: (id: string) => void;
@@ -230,6 +231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = translations[lang]?.pageTitle ?? translations.en.pageTitle;
     localStorage.setItem('schemeai_lang', lang);
   }, [lang]);
 
@@ -260,6 +262,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const tCategory = (cat: string): string => {
     const key = `cat_${cat.replace(/\s+/g, '_')}`;
     return translations[lang]?.[key] ?? translations.en?.[key] ?? cat;
+  };
+
+  const tState = (state: string): string => {
+    return stateTranslations[lang]?.[state] ?? stateTranslations.en?.[state] ?? state;
   };
 
   const localizeScheme = (scheme: Scheme): Scheme => {
@@ -308,7 +314,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const data = await res.json();
       if (!res.ok) {
-        return { success: false, message: data.message || 'Registration failed' };
+        return { success: false, message: data.message || t('regFailed') };
       }
 
       setToken(data.token);
@@ -323,9 +329,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       checkMongoHealth();
       setAuthModalOpen(false);
-      return { success: true, message: 'Account created and profile saved successfully!' };
+      return { success: true, message: t('regSuccess') };
     } catch (err: any) {
-      return { success: false, message: 'Network error: ' + err.message };
+      return { success: false, message: `${t('networkError')}: ${err.message}` };
     }
   };
 
@@ -343,7 +349,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const data = await res.json();
       if (!res.ok) {
-        return { success: false, message: data.message || 'Login failed' };
+        return { success: false, message: data.message || t('loginFailed') };
       }
 
       setToken(data.token);
@@ -361,9 +367,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       checkMongoHealth();
       setAuthModalOpen(false);
-      return { success: true, message: 'Logged in successfully!' };
+      return { success: true, message: t('loginSuccess') };
     } catch (err: any) {
-      return { success: false, message: 'Network error: ' + err.message };
+      return { success: false, message: `${t('networkError')}: ${err.message}` };
     }
   };
 
@@ -408,7 +414,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!res.ok) {
         return {
           success: false,
-          message: data.message || 'Could not save profile',
+          message: data.message || t('profileSaveCouldNot'),
         };
       }
 
@@ -427,12 +433,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       checkMongoHealth();
       return {
         success: true,
-        message: 'All profile details saved successfully!',
+        message: t('profileSavedGeneric'),
       };
     } catch (err: any) {
       return {
         success: false,
-        message: 'Could not reach server: ' + err.message,
+        message: `${t('serverReachError')}: ${err.message}`,
       };
     }
   };
@@ -445,6 +451,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLang,
       t,
       tCategory,
+      tState,
       localizeScheme,
       bookmarks,
       toggleBookmark: (id) =>

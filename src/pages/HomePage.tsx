@@ -39,19 +39,13 @@ const floatingIcons = [
   { Icon: Landmark, x: '92%', y: '40%', delay: 1.6 },
 ];
 
-const popularTagsByLang: Record<string, string[]> = {
-  en: ['Scholarship', 'PM Kisan', 'Women Loan', 'Health Insurance', 'Ayushman', 'Mudra Loan'],
-  ta: ['உதவித்தொகை', 'பிஎம் கிசான்', 'பெண்கள் கடன்', 'மருத்துவக் காப்பீடு', 'ஆயுஷ்மான்', 'முத்ரா கடன்'],
-  hi: ['छात्रवृत्ति', 'पीएम किसान', 'महिला ऋण', 'स्वास्थ्य बीमा', 'आयुष्मान', 'मुद्रा लोन'],
-};
-
 export default function HomePage() {
   const { t, tCategory, localizeScheme, lang } = useApp();
   const [query, setQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const results = query.trim() ? searchSchemes(query).slice(0, 5) : [];
+  const results = query.trim() ? searchSchemes(query, lang).slice(0, 5) : [];
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -67,7 +61,14 @@ export default function HomePage() {
     .sort((a, b) => daysUntil(a.deadlineISO) - daysUntil(b.deadlineISO))
     .slice(0, 3);
 
-  const popularTags = popularTagsByLang[lang] || popularTagsByLang.en;
+  const popularTags = [
+    t('popTag1'),
+    t('popTag2'),
+    t('popTag3'),
+    t('popTag4'),
+    t('popTag5'),
+    t('popTag6'),
+  ];
 
   const features = [
     {
@@ -474,7 +475,7 @@ export default function HomePage() {
                         days < 30 ? 'text-rose-500' : 'text-amber-500'
                       }`}
                     >
-                      {days > 0 ? `${days}d` : t('closed')}
+                      {days > 0 ? `${days}${t('daysShort')}` : t('closed')}
                     </span>
                   </Link>
                 );

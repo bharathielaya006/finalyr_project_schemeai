@@ -6,13 +6,12 @@ import {
   Clock,
   Bell,
   Eye,
-  Sparkles,
   Calendar,
   Award,
   Check,
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
-import { getSchemeById, daysUntil, schemes, recommendSchemes, UserProfile } from '@/data/schemes';
+import { getSchemeById, daysUntil, schemes } from '@/data/schemes';
 import SchemeCard from '@/components/SchemeCard';
 
 export default function DashboardPage() {
@@ -25,7 +24,6 @@ export default function DashboardPage() {
     recentlyViewed,
     notifications,
     markAllRead,
-    lang,
     user,
     userProfile,
   } = useApp();
@@ -46,19 +44,6 @@ export default function DashboardPage() {
   const profileCompletion = user
     ? Math.max(15, Math.round((filledCount / profileKeys.length) * 100))
     : 40;
-
-  const activeProfile: UserProfile =
-    userProfile && Object.keys(userProfile).length > 0
-      ? userProfile
-      : {
-          age: 22,
-          occupation: 'Student',
-          education: 'Undergraduate',
-          category: 'OBC',
-          annualIncomeLakh: 2.5,
-        };
-
-  const recommended = recommendSchemes(activeProfile).slice(0, 3);
 
   const unread = notifications.filter((n) => !n.read).length;
 
@@ -188,32 +173,6 @@ export default function DashboardPage() {
             </div>
           </motion.div>
 
-          {/* Recommended for you */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-semibold text-lg flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-royal-600" />
-                {t('recommendedForYou')}
-              </h2>
-              <Link
-                to="/recommend"
-                className="text-xs text-royal-600 dark:text-royal-400 font-medium hover:underline"
-              >
-                {lang === 'ta' ? 'அனைத்தையும் பார் →' : lang === 'hi' ? 'सभी देखें →' : 'View all →'}
-              </Link>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {recommended.map((m, i) => (
-                <SchemeCard
-                  key={m.scheme.id}
-                  scheme={m.scheme}
-                  eligibilityScore={m.eligibilityScore}
-                  index={i}
-                />
-              ))}
-            </div>
-          </div>
-
           {/* Saved schemes */}
           <div>
             <h2 className="font-semibold text-lg flex items-center gap-2 mb-4">
@@ -224,7 +183,7 @@ export default function DashboardPage() {
               <div className="card p-8 text-center">
                 <Bookmark className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
                 <p className="text-slate-500 text-sm">{t('noSaved')}</p>
-                <Link to="/" className="btn-secondary mt-4 text-sm inline-flex">
+                <Link to="/browse" className="btn-secondary mt-4 text-sm inline-flex">
                   {t('browseSchemes')}
                 </Link>
               </div>

@@ -12,9 +12,8 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
-import { schemes } from '@/data/schemes';
-import { Lang } from '@/data/i18n';
-import { getLocalizedScheme } from '@/data/schemeTranslations';
+import { schemes, Scheme } from '@/data/schemes';
+import { Lang, speechLocales, langEnglishNames } from '@/data/i18n';
 
 interface Message {
   id: string;
@@ -23,69 +22,43 @@ interface Message {
   liked?: boolean | null;
 }
 
-function generateResponse(query: string, lang: Lang): string {
+function generateResponse(
+  query: string,
+  t: (key: string) => string,
+  tCategory: (cat: string) => string,
+  localizeScheme: (s: Scheme) => Scheme
+): string {
   const q = query.toLowerCase();
   const matched = schemes.filter((s) => {
-    const hay = (s.name + s.category + s.shortDescription + s.tags.join(' ')).toLowerCase();
+    const loc = localizeScheme(s);
+    const hay = (
+      s.name + ' ' + s.category + ' ' + s.shortDescription + ' ' + s.tags.join(' ') + ' ' +
+      loc.name + ' ' + loc.shortDescription + ' ' + tCategory(s.category)
+    ).toLowerCase();
     return (
-      s.tags.some((t) => q.includes(t.toLowerCase())) ||
+      s.tags.some((tag) => q.includes(tag.toLowerCase())) ||
       q.includes(s.category.toLowerCase()) ||
+      q.includes(tCategory(s.category).toLowerCase()) ||
       s.name.toLowerCase().split(' ').some((w) => w.length > 3 && q.includes(w.toLowerCase())) ||
-      (q.includes('farmer') || q.includes('விவசாய') || q.includes('किसान')) && s.category === 'Farmer' ||
-      (q.includes('scholarship') || q.includes('உதவித்தொகை') || q.includes('छात्रवृत्ति')) && s.category === 'Scholarship' ||
-      (q.includes('loan') || q.includes('கடன்') || q.includes('ऋण')) && (s.category === 'Startup' || s.category === 'Education Loan') ||
-      (q.includes('pension') || q.includes('ஓய்வூதியம்') || q.includes('पेंशन')) && s.category === 'Senior Citizen' ||
-      (q.includes('health') || q.includes('மருத்துவம்') || q.includes('स्वास्थ्य')) && s.category === 'Health'
+      loc.name.toLowerCase().split(' ').some((w) => w.length > 3 && q.includes(w.toLowerCase())) ||
+      hay.split(/\s+/).some((w) => w.length > 3 && q.includes(w))
     );
   });
 
   if (matched.length === 0) {
     if (q.includes('hello') || q.includes('hi') || q.includes('hey') || q.includes('வணக்கம்') || q.includes('नमस्ते')) {
-      if (lang === 'ta') {
-        return 'வணக்கம்! நான் SchemeAI. விவசாயத் திட்டங்கள், கல்வி உதவித்தொகைகள், தொழில் தொடக்கக் கடன்கள், பெண்கள் நலன், மருத்துவக் காப்பீடு போன்றவை குறித்த எந்தவொரு கேள்வியையும் கேட்கலாம். உங்களுக்கு என்ன விவரம் தேவை?';
-      }
-      if (lang === 'hi') {
-        return 'नमस्ते! मैं SchemeAI हूँ। आप मुझसे किसान योजनाओं, छात्रवृत्तियों, स्टार्टअप लोन, महिला कल्याण और स्वास्थ्य बीमा के बारे में पूछ सकते हैं। आप क्या जानना चाहते हैं?';
-      }
-      return "Hello! I'm SchemeAI, your assistant for government schemes and scholarships. You can ask me about farmer schemes, scholarships, startup loans, women welfare, health insurance, and more. What would you like to know?";
+      return t('chatGreetReply');
     }
-
-    if (lang === 'ta') {
-      return 'மன்னிக்கவும், உங்கள் கேள்விக்கு பொருத்தமான குறிப்பிட்ட திட்டம் கிடைக்கவில்லை. "விவசாய திட்டங்கள்", "மாணவர் உதவித்தொகை", "பெண்கள் கடன்", அல்லது "மருத்துவ காப்பீடு" என்று கேட்டுப் பாருங்கள். தனிப்பயனாக்கப்பட்ட பரிந்துரைகளுக்கு "பரிந்துரைகள்" பக்கத்தையும் பயன்படுத்தலாம்.';
-    }
-    if (lang === 'hi') {
-      return 'क्षमा करें, मुझे इस सवाल के लिए सटीक योजना नहीं मिली। कृपया "किसान योजनाएं", "छात्रवृत्ति", "व्यापार लोन", या "स्वास्थ्य बीमा" जैसे विषयों पर पूछें। अधिक सटीक परिणामों के लिए आप "सिफारिशें" पेज का उपयोग कर सकते हैं।';
-    }
-    return 'I could not find exact matching schemes for that query. Try asking about categories like farmer schemes, scholarships, startup loans, women welfare, senior citizen pensions, or health insurance. You can also use the Recommendations page for personalized results.';
+    return t('chatNoMatchReply');
   }
 
   const top = matched.slice(0, 3);
-
-  if (lang === 'ta') {
-    let response = `உங்கள் கேள்விக்கு தொடர்புடைய ${top.length} அரசு திட்டங்கள் இதோ:\n\n`;
-    top.forEach((s, i) => {
-      const loc = getLocalizedScheme(s, 'ta');
-      response += `${i + 1}. **${loc.name}**\n   ${loc.shortDescription}\n   முக்கிய நன்மை: ${loc.benefits[0]}\n\n`;
-    });
-    response += `இவற்றில் ஏதேனும் ஒரு திட்டத்தைப் பற்றி கூடுதல் தகவல்களை அறிய விரும்புகிறீர்களா? அல்லது மேல் மெனுவில் உள்ள "பரிந்துரைகள்" பக்கத்தில் உங்கள் சுயவிவரத்தை நிரப்பி தகுதி மதிப்பெண்ணைப் பெறலாம்.`;
-    return response;
-  }
-
-  if (lang === 'hi') {
-    let response = `आपके प्रश्न के अनुसार ये ${top.length} प्रमुख सरकारी योजनाएं उपयुक्त हैं:\n\n`;
-    top.forEach((s, i) => {
-      const loc = getLocalizedScheme(s, 'hi');
-      response += `${i + 1}. **${loc.name}**\n   ${loc.shortDescription}\n   मुख्य लाभ: ${loc.benefits[0]}\n\n`;
-    });
-    response += `क्या आप इनमें से किसी योजना के बारे में और विस्तार से जानना चाहते हैं? आप "सिफारिशें" पेज पर जाकर अपनी पात्रता स्कोर भी देख सकते हैं।`;
-    return response;
-  }
-
-  let response = `Based on your question, here are ${top.length} relevant scheme${top.length > 1 ? 's' : ''}:\n\n`;
+  let response = `${t('chatMatchHeader').replace('{n}', String(top.length))}\n\n`;
   top.forEach((s, i) => {
-    response += `${i + 1}. **${s.name}** (${s.category})\n   ${s.shortDescription}\n   Benefits: ${s.benefits[0]}\n\n`;
+    const loc = localizeScheme(s);
+    response += `${i + 1}. **${loc.name}** (${tCategory(s.category)})\n   ${loc.shortDescription}\n   ${t('chatMatchBenefit')}: ${loc.benefits[0]}\n\n`;
   });
-  response += `Would you like more details on any of these? You can also check the Recommendations page for personalized eligibility scores.`;
+  response += t('chatMatchFooter');
   return response;
 }
 
@@ -93,7 +66,7 @@ async function callHFApi(message: string, lang: Lang, history: Message[]): Promi
   const res = await fetch('http://localhost:5000/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, lang, history }),
+    body: JSON.stringify({ message, lang, langName: langEnglishNames[lang], history }),
   });
   if (!res.ok) throw new Error(`Server error ${res.status}`);
   const data = await res.json();
@@ -102,7 +75,7 @@ async function callHFApi(message: string, lang: Lang, history: Message[]): Promi
 }
 
 export default function ChatPage() {
-  const { t, lang } = useApp();
+  const { t, tCategory, localizeScheme, lang } = useApp();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
@@ -136,7 +109,7 @@ export default function ChatPage() {
       setMessages((p) => [...p, { id: Date.now() + 'a', role: 'ai', text: aiText }]);
     } catch (err) {
       console.warn('HF API failed, using local fallback:', err);
-      const aiText = generateResponse(text, lang);
+      const aiText = generateResponse(text, t, tCategory, localizeScheme);
       setMessages((p) => [...p, { id: Date.now() + 'a', role: 'ai', text: aiText }]);
     } finally {
       setTyping(false);
@@ -151,7 +124,7 @@ export default function ChatPage() {
       return;
     }
     const rec = new SR();
-    rec.lang = lang === 'ta' ? 'ta-IN' : lang === 'hi' ? 'hi-IN' : 'en-US';
+    rec.lang = speechLocales[lang] || 'en-US';
     rec.interimResults = false;
     setListening(true);
     rec.onresult = (e: any) => {
@@ -330,7 +303,7 @@ export default function ChatPage() {
                   ? 'text-rose-500 bg-rose-50 dark:bg-rose-900/30'
                   : 'text-slate-400 hover:text-royal-600'
               }`}
-              title="Voice Input"
+              title={t('ufVoiceInput')}
             >
               <Mic className="w-4 h-4" />
             </button>

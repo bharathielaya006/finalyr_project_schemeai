@@ -45,7 +45,8 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/chat" element={<ChatPage />} />
-          <Route path="/recommend" element={<RecommendPage />} />
+          <Route path="/browse" element={<RecommendPage mode="browse" />} />
+          <Route path="/recommend" element={<RecommendPage mode="personalized" />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/scheme/:id" element={<SchemeDetailsPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />

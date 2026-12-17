@@ -82,12 +82,12 @@ export default function ProfilePage() {
     try {
       const res = await saveProfileToMongo(formData);
       if (res.success) {
-        alert('✅ Profile saved successfully!');
+        alert('✅ ' + t('profileSavedSuccess'));
       } else {
-        alert('❌ ' + (res.message || 'Error saving profile'));
+        alert('❌ ' + (res.message || t('profileSaveError')));
       }
     } catch (err: any) {
-      alert('❌ ' + (err.message || 'Error saving profile'));
+      alert('❌ ' + (err.message || t('profileSaveError')));
     } finally {
       setSaving(false);
     }
@@ -152,7 +152,7 @@ export default function ProfilePage() {
               <button
                 onClick={logout}
                 className="text-xs text-rose-600 hover:text-rose-700 flex items-center gap-1 font-medium py-1 px-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                title="Log out"
+                title={t('signOut')}
               >
                 <LogOut className="w-3.5 h-3.5" />
                 {t('signOut')}
@@ -222,7 +222,7 @@ export default function ProfilePage() {
                 ) : (
                   <Save className="w-3.5 h-3.5" />
                 )}
-                <span>Save</span>
+                <span>{saving ? t('savingState') : t('save')}</span>
               </button>
             </div>
 

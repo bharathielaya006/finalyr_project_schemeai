@@ -41,7 +41,7 @@ interface AdminSession {
 }
 
 export default function AdminPage() {
-  const { t, tCategory, localizeScheme, lang, mongoStatus } = useApp();
+  const { t, tCategory, tState, localizeScheme, lang, mongoStatus } = useApp();
 
   // Admin authentication state
   const [adminUser, setAdminUser] = useState<AdminSession | null>(() => {
@@ -80,7 +80,7 @@ export default function AdminPage() {
     applicationSteps: ['Visit the official portal', 'Fill application form'],
     applyUrl: '',
     deadlineISO: new Date(Date.now() + 90 * 86400000).toISOString(),
-    gender: 'All',
+    gender: 'Any',
     tags: ['government', 'benefit'],
   });
 
@@ -94,12 +94,12 @@ export default function AdminPage() {
     const errors: { identifier?: string; password?: string } = {};
     const cleanId = identifier.trim();
     if (!cleanId) {
-      errors.identifier = 'Admin username or email is required';
+      errors.identifier = t('errAdminUserRequired');
     }
     if (!password) {
-      errors.password = 'Password is required';
+      errors.password = t('errAdminPassRequired');
     } else if (password.length < 4) {
-      errors.password = 'Password must be at least 4 characters long';
+      errors.password = t('errAdminPassMin4');
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -137,7 +137,7 @@ export default function AdminPage() {
             loginTime: new Date().toISOString(),
           };
         } else if (res.status === 401) {
-          setLoginError(data.message || 'Invalid admin username or password');
+          setLoginError(data.message || t('errInvalidAdminCreds'));
           setIsLoggingIn(false);
           return;
         }
@@ -155,7 +155,7 @@ export default function AdminPage() {
             loginTime: new Date().toISOString(),
           };
         } else {
-          setLoginError('Invalid admin credentials. Please verify your username and password.');
+          setLoginError(t('errInvalidAdminCreds'));
           setIsLoggingIn(false);
           return;
         }
@@ -169,7 +169,7 @@ export default function AdminPage() {
         setLoginError(null);
       }
     } catch (err: any) {
-      setLoginError(err.message || 'An unexpected error occurred during admin authentication.');
+      setLoginError(err.message || t('errUnexpectedAdmin'));
     } finally {
       setIsLoggingIn(false);
     }
@@ -215,13 +215,13 @@ export default function AdminPage() {
               </div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50 mb-2">
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Restricted Access • Admin Only</span>
+                <span>{t('adminRestricted')}</span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Admin Portal Login
+                {t('adminPortalLogin')}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Enter your administrative credentials to manage schemes & analytics
+                {t('adminPortalSub')}
               </p>
             </div>
 
@@ -245,7 +245,7 @@ export default function AdminPage() {
               {/* Username / Email Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Admin Username or Email <span className="text-rose-500">*</span>
+                  {t('adminUsernameOrEmail')} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
@@ -255,7 +255,7 @@ export default function AdminPage() {
                     type="text"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="admin or admin@schemeai.gov.in"
+                    placeholder={t('adminUsernamePlaceholder')}
                     autoFocus
                     className={`input pl-10 text-sm ${
                       formErrors.identifier ? '!border-rose-500 focus:!ring-rose-400/20' : ''
@@ -272,7 +272,7 @@ export default function AdminPage() {
               {/* Password Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Password <span className="text-rose-500">*</span>
+                  {t('passwordLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
@@ -282,7 +282,7 @@ export default function AdminPage() {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter admin password"
+                    placeholder={t('enterAdminPassword')}
                     className={`input pl-10 pr-10 text-sm ${
                       formErrors.password ? '!border-rose-500 focus:!ring-rose-400/20' : ''
                     }`}
@@ -291,7 +291,7 @@ export default function AdminPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute inset-y-0 right-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                    aria-label="Toggle password visibility"
+                    aria-label={t('togglePasswordVisibility')}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -312,12 +312,12 @@ export default function AdminPage() {
                 {isLoggingIn ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Verifying Credentials...</span>
+                    <span>{t('verifyingCredentials')}</span>
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="w-4 h-4" />
-                    <span>Sign In as Administrator</span>
+                    <span>{t('signInAsAdmin')}</span>
                   </>
                 )}
               </button>
@@ -326,29 +326,29 @@ export default function AdminPage() {
             {/* Quick Demo Credentials Box */}
             <div className="mt-6 pt-5 border-t border-slate-200/70 dark:border-slate-800">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-medium">Need demo admin login?</span>
+                <span className="font-medium">{t('needDemoAdmin')}</span>
                 <button
                   type="button"
                   onClick={handleFillDemoCredentials}
                   className="text-royal-600 dark:text-royal-400 hover:underline font-semibold flex items-center gap-1"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Auto-fill Demo Admin
+                  {t('autoFillDemoAdmin')}
                 </button>
               </div>
               <div className="mt-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
                 <div>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Username:</span>{' '}
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{t('usernameLabel')}:</span>{' '}
                   <code className="bg-slate-200/60 dark:bg-slate-700 px-1 py-0.5 rounded font-mono">
                     admin
                   </code>{' '}
-                  or{' '}
+                  {t('or')}{' '}
                   <code className="bg-slate-200/60 dark:bg-slate-700 px-1 py-0.5 rounded font-mono">
                     admin@schemeai.gov.in
                   </code>
                 </div>
                 <div>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Password:</span>{' '}
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{t('passwordLabel')}:</span>{' '}
                   <code className="bg-slate-200/60 dark:bg-slate-700 px-1 py-0.5 rounded font-mono">
                     admin123
                   </code>
@@ -379,13 +379,13 @@ export default function AdminPage() {
   }));
 
   const aiUsage = [
-    { day: lang === 'ta' ? 'திங்கள்' : lang === 'hi' ? 'सोम' : 'Mon', queries: 320 },
-    { day: lang === 'ta' ? 'செவ்வாய்' : lang === 'hi' ? 'मंगल' : 'Tue', queries: 410 },
-    { day: lang === 'ta' ? 'புதன்' : lang === 'hi' ? 'बुध' : 'Wed', queries: 380 },
-    { day: lang === 'ta' ? 'வியாழன்' : lang === 'hi' ? 'गुरु' : 'Thu', queries: 520 },
-    { day: lang === 'ta' ? 'வெள்ளி' : lang === 'hi' ? 'शुक्र' : 'Fri', queries: 610 },
-    { day: lang === 'ta' ? 'சனி' : lang === 'hi' ? 'शनि' : 'Sat', queries: 450 },
-    { day: lang === 'ta' ? 'ஞாயிறு' : lang === 'hi' ? 'रवि' : 'Sun', queries: 390 },
+    { day: t('dayMon'), queries: 320 },
+    { day: t('dayTue'), queries: 410 },
+    { day: t('dayWed'), queries: 380 },
+    { day: t('dayThu'), queries: 520 },
+    { day: t('dayFri'), queries: 610 },
+    { day: t('daySat'), queries: 450 },
+    { day: t('daySun'), queries: 390 },
   ];
 
   const categoryData = [
@@ -397,11 +397,11 @@ export default function AdminPage() {
   ];
 
   const usersList = [
-    { name: 'Priya Sharma', email: 'priya.s@example.com', joined: '2d ago', status: 'active', state: 'Tamil Nadu' },
-    { name: 'Karthik R', email: 'karthik.r@example.com', joined: '5h ago', status: 'active', state: 'Karnataka' },
-    { name: 'Anjali Mehta', email: 'anjali.m@example.com', joined: '1d ago', status: 'active', state: 'Delhi' },
-    { name: 'Mohammed Iqbal', email: 'm.iqbal@example.com', joined: '3d ago', status: 'active', state: 'Maharashtra' },
-    { name: 'Lakshmi N', email: 'lakshmi.n@example.com', joined: '6h ago', status: 'active', state: 'Andhra Pradesh' },
+    { name: 'Priya Sharma', email: 'priya.s@example.com', joined: t('ago2d'), status: 'active', state: 'Tamil Nadu' },
+    { name: 'Karthik R', email: 'karthik.r@example.com', joined: t('ago5h'), status: 'active', state: 'Karnataka' },
+    { name: 'Anjali Mehta', email: 'anjali.m@example.com', joined: t('ago1d'), status: 'active', state: 'Delhi' },
+    { name: 'Mohammed Iqbal', email: 'm.iqbal@example.com', joined: t('ago3d'), status: 'active', state: 'Maharashtra' },
+    { name: 'Lakshmi N', email: 'lakshmi.n@example.com', joined: t('ago6h'), status: 'active', state: 'Andhra Pradesh' },
   ];
 
   const maxQuery = Math.max(...aiUsage.map((d) => d.queries));
@@ -412,16 +412,20 @@ export default function AdminPage() {
     if (!matchesCat) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
+    const loc = localizeScheme(s);
     return (
       s.name.toLowerCase().includes(q) ||
       s.ministry.toLowerCase().includes(q) ||
-      s.category.toLowerCase().includes(q)
+      s.category.toLowerCase().includes(q) ||
+      loc.name.toLowerCase().includes(q) ||
+      loc.ministry.toLowerCase().includes(q) ||
+      tCategory(s.category).toLowerCase().includes(q)
     );
   });
 
   // Scheme Delete Action
   const handleDeleteScheme = (schemeId: string) => {
-    if (window.confirm('Are you sure you want to remove this scheme from the active directory?')) {
+    if (window.confirm(t('confirmDeleteScheme'))) {
       setSchemeList((prev) => prev.filter((s) => s.id !== schemeId));
     }
   };
@@ -442,9 +446,13 @@ export default function AdminPage() {
       eligibility: newScheme.eligibility?.filter(Boolean).length ? newScheme.eligibility : ['Indian Citizens'],
       documents: newScheme.documents || ['Aadhaar Card'],
       applicationSteps: newScheme.applicationSteps || ['Apply online via portal'],
+      importantDates: [{ label: t('deadline'), date: (newScheme.deadlineISO || new Date(Date.now() + 90 * 86400000).toISOString()).slice(0, 10) }],
+      website: newScheme.applyUrl || 'https://www.india.gov.in',
       applyUrl: newScheme.applyUrl || 'https://www.india.gov.in',
+      faqs: [],
+      aiExplanation: newScheme.shortDescription || 'Government welfare initiative.',
       deadlineISO: newScheme.deadlineISO || new Date(Date.now() + 90 * 86400000).toISOString(),
-      gender: 'All',
+      gender: 'Any',
       tags: ['welfare', 'new'],
     };
 
@@ -482,11 +490,11 @@ export default function AdminPage() {
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl sm:text-3xl font-bold">{t('adminTitle')}</h1>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                  Authenticated
+                  {t('authenticated')}
                 </span>
               </div>
               <p className="text-slate-500 text-xs sm:text-sm">
-                System Console • Logged in as{' '}
+                {t('systemConsole')} • {t('loggedInAs')}{' '}
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
                   {adminUser.username}
                 </span>
@@ -503,16 +511,16 @@ export default function AdminPage() {
                 mongoStatus.connected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
               }`}
             />
-            <span>{mongoStatus.connected ? 'MongoDB Live' : 'Local Mode'}</span>
+            <span>{mongoStatus.connected ? t('mongoDbLive') : t('localMode')}</span>
           </div>
 
           <button
             onClick={handleAdminLogout}
             className="btn-secondary !py-2 !px-3.5 text-xs sm:text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 flex items-center gap-1.5"
-            title="Sign out from Admin session"
+            title={t('signOutAdminTitle')}
           >
             <LogOut className="w-4 h-4" />
-            <span>Sign Out</span>
+            <span>{t('signOut')}</span>
           </button>
         </div>
       </motion.div>
@@ -615,13 +623,7 @@ export default function AdminPage() {
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="flex items-center gap-2">
                         <span className={`w-2.5 h-2.5 rounded-full ${c.color}`} />
-                        {c.name === 'Others'
-                          ? lang === 'ta'
-                            ? 'மற்றவை'
-                            : lang === 'hi'
-                            ? 'अन्य'
-                            : 'Others'
-                          : tCategory(c.name)}
+                        {c.name === 'Others' ? t('othersLabel') : tCategory(c.name)}
                       </span>
                       <span className="font-medium">{c.pct}%</span>
                     </div>
@@ -643,11 +645,7 @@ export default function AdminPage() {
           <div className="card p-6 shadow-soft">
             <h2 className="font-semibold flex items-center gap-2 mb-5">
               <TrendingUp className="w-5 h-5 text-royal-600" />
-              {lang === 'ta'
-                ? 'பிரபலமான திட்டங்கள்'
-                : lang === 'hi'
-                ? 'ट्रेंडिंग योजनाएं'
-                : 'Trending Schemes'}
+              {t('trendingSchemes')}
             </h2>
             <div className="space-y-3">
               {trending.map((s, i) => {
@@ -666,19 +664,11 @@ export default function AdminPage() {
                     </div>
                     <div className="text-right hidden sm:block">
                       <p className="text-sm font-medium">{s.views.toLocaleString()}</p>
-                      <p className="text-xs text-slate-500">
-                        {lang === 'ta' ? 'பார்வைகள்' : lang === 'hi' ? 'व्यूज' : 'views'}
-                      </p>
+                      <p className="text-xs text-slate-500">{t('viewsLabel')}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium">{s.applications}</p>
-                      <p className="text-xs text-slate-500">
-                        {lang === 'ta'
-                          ? 'விண்ணப்பங்கள்'
-                          : lang === 'hi'
-                          ? 'आवेदन'
-                          : 'applied'}
-                      </p>
+                      <p className="text-xs text-slate-500">{t('appliedLabel')}</p>
                     </div>
                   </div>
                 );
@@ -698,7 +688,7 @@ export default function AdminPage() {
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search scheme name, ministry, category..."
+                placeholder={t('adminSearchPlaceholder')}
                 className="flex-1 bg-transparent outline-none text-sm"
               />
               {searchQuery && (
@@ -727,7 +717,7 @@ export default function AdminPage() {
                   categoryFilter === cat ? '!bg-royal-600 !text-white' : ''
                 }`}
               >
-                {cat}
+                {cat === 'All' ? t('all') : tCategory(cat)}
               </button>
             ))}
           </div>
@@ -738,14 +728,12 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs text-slate-500 bg-slate-50/50 dark:bg-slate-900/50">
-                    <th className="px-5 py-3.5 font-semibold">
-                      {lang === 'ta' ? 'திட்டம்' : lang === 'hi' ? 'योजना' : 'Scheme'}
-                    </th>
+                    <th className="px-5 py-3.5 font-semibold">{t('schemeCol')}</th>
                     <th className="px-5 py-3.5 font-semibold hidden sm:table-cell">{t('colCategory')}</th>
-                    <th className="px-5 py-3.5 font-semibold hidden md:table-cell">Ministry</th>
+                    <th className="px-5 py-3.5 font-semibold hidden md:table-cell">{t('ministry')}</th>
                     <th className="px-5 py-3.5 font-semibold hidden md:table-cell">{t('deadline')}</th>
                     <th className="px-5 py-3.5 font-semibold text-right">
-                      {lang === 'ta' ? 'செயல்கள்' : lang === 'hi' ? 'कार्रवाई' : 'Actions'}
+                      {t('actions')}
                     </th>
                   </tr>
                 </thead>
@@ -753,7 +741,7 @@ export default function AdminPage() {
                   {filteredSchemes.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-5 py-10 text-center text-slate-400">
-                        No schemes matched your search criteria.
+                        {t('noSchemesMatched')}
                       </td>
                     </tr>
                   ) : (
@@ -775,11 +763,11 @@ export default function AdminPage() {
                             </span>
                           </td>
                           <td className="px-5 py-3.5 hidden md:table-cell text-xs text-slate-600 dark:text-slate-400">
-                            {s.ministry}
+                            {loc.ministry}
                           </td>
                           <td className="px-5 py-3.5 hidden md:table-cell text-xs">
                             <span className={`font-medium ${days > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                              {days > 0 ? `${days} days left` : 'Closed'}
+                              {days > 0 ? `${days} ${t('daysLeft')}` : t('closed')}
                             </span>
                           </td>
                           <td className="px-5 py-3.5 text-right">
@@ -790,7 +778,7 @@ export default function AdminPage() {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-royal-600 transition-colors"
-                                  title="Open Official Portal"
+                                  title={t('openPortal')}
                                 >
                                   <ExternalLink className="w-4 h-4" />
                                 </a>
@@ -798,7 +786,7 @@ export default function AdminPage() {
                               <button
                                 onClick={() => handleDeleteScheme(s.id)}
                                 className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 transition-colors"
-                                title="Delete Scheme"
+                                title={t('deleteSchemeTitle')}
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -821,11 +809,11 @@ export default function AdminPage() {
           <div className="card overflow-hidden shadow-soft">
             <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>
-                <h3 className="font-semibold text-base">Registered Citizens & Portal Activity</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Citizens registered for government welfare matching</p>
+                <h3 className="font-semibold text-base">{t('registeredCitizensTitle')}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">{t('registeredCitizensSub')}</p>
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                {usersList.length} Active Records
+                {usersList.length} {t('activeRecords')}
               </span>
             </div>
 
@@ -833,11 +821,11 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs text-slate-500 bg-slate-50/50 dark:bg-slate-900/50">
-                    <th className="px-5 py-3.5 font-semibold">Citizen Name</th>
-                    <th className="px-5 py-3.5 font-semibold">Email</th>
-                    <th className="px-5 py-3.5 font-semibold">State / Region</th>
-                    <th className="px-5 py-3.5 font-semibold">Registered</th>
-                    <th className="px-5 py-3.5 font-semibold text-right">Status</th>
+                    <th className="px-5 py-3.5 font-semibold">{t('citizenName')}</th>
+                    <th className="px-5 py-3.5 font-semibold">{t('emailCol')}</th>
+                    <th className="px-5 py-3.5 font-semibold">{t('stateRegion')}</th>
+                    <th className="px-5 py-3.5 font-semibold">{t('registeredCol')}</th>
+                    <th className="px-5 py-3.5 font-semibold text-right">{t('statusCol')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -856,7 +844,7 @@ export default function AdminPage() {
                         {u.email}
                       </td>
                       <td className="px-5 py-3.5 text-xs text-slate-600 dark:text-slate-400">
-                        {u.state}
+                        {tState(u.state)}
                       </td>
                       <td className="px-5 py-3.5 text-xs text-slate-500">
                         {u.joined}
@@ -864,7 +852,7 @@ export default function AdminPage() {
                       <td className="px-5 py-3.5 text-right">
                         <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          Active
+                          {t('active')}
                         </span>
                       </td>
                     </tr>
@@ -895,11 +883,12 @@ export default function AdminPage() {
                   <div className="w-8 h-8 rounded-xl gradient-btn flex items-center justify-center text-white">
                     <Plus className="w-4 h-4" />
                   </div>
-                  <h2 className="text-lg font-bold">Add New Government Scheme</h2>
+                  <h2 className="text-lg font-bold">{t('addNewSchemeModalTitle')}</h2>
                 </div>
                 <button
                   onClick={() => setShowAddModal(false)}
                   className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"
+                  aria-label={t('close')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -907,32 +896,32 @@ export default function AdminPage() {
 
               <form onSubmit={handleSaveNewScheme} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Scheme Name *</label>
+                  <label className="block text-xs font-semibold mb-1">{t('schemeNameLabel')}</label>
                   <input
                     type="text"
                     required
                     value={newScheme.name}
                     onChange={(e) => setNewScheme({ ...newScheme, name: e.target.value })}
-                    placeholder="e.g. National Merit Scholarship Scheme"
+                    placeholder={t('schemeNamePlaceholder')}
                     className="input text-sm"
                   />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Ministry / Dept *</label>
+                    <label className="block text-xs font-semibold mb-1">{t('ministryDeptLabel')}</label>
                     <input
                       type="text"
                       required
                       value={newScheme.ministry}
                       onChange={(e) => setNewScheme({ ...newScheme, ministry: e.target.value })}
-                      placeholder="e.g. Ministry of Education"
+                      placeholder={t('ministryPlaceholder')}
                       className="input text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Category *</label>
+                    <label className="block text-xs font-semibold mb-1">{t('categoryStarLabel')}</label>
                     <select
                       value={newScheme.category}
                       onChange={(e) => setNewScheme({ ...newScheme, category: e.target.value as SchemeCategory })}
@@ -941,7 +930,7 @@ export default function AdminPage() {
                       {['Scholarship', 'Farmer', 'Women Welfare', 'Startup', 'Education Loan', 'Senior Citizen', 'Health', 'Housing'].map(
                         (c) => (
                           <option key={c} value={c}>
-                            {c}
+                            {tCategory(c)}
                           </option>
                         )
                       )}
@@ -950,19 +939,19 @@ export default function AdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Brief Description *</label>
+                  <label className="block text-xs font-semibold mb-1">{t('briefDescLabel')}</label>
                   <textarea
                     required
                     rows={2}
                     value={newScheme.shortDescription}
                     onChange={(e) => setNewScheme({ ...newScheme, shortDescription: e.target.value })}
-                    placeholder="Summary of benefits and scope..."
+                    placeholder={t('briefDescPlaceholder')}
                     className="input text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Official Application Portal URL *</label>
+                  <label className="block text-xs font-semibold mb-1">{t('officialApplyUrlLabel')}</label>
                   <input
                     type="url"
                     required
@@ -979,13 +968,13 @@ export default function AdminPage() {
                     onClick={() => setShowAddModal(false)}
                     className="btn-secondary text-sm"
                   >
-                    Cancel
+                    {t('cancel')}
                   </button>
                   <button
                     type="submit"
                     className="btn-primary gradient-btn text-sm"
                   >
-                    Save & Publish Scheme
+                    {t('saveAndPublishScheme')}
                   </button>
                 </div>
               </form>

@@ -42,8 +42,8 @@ const fieldConfigs: FieldConfig[] = [
     ] },
   { key: 'category', labelKey: 'category', icon: Users, type: 'select',
     options: [
-      { value: 'General', labelKey: 'general' }, { value: 'OBC', labelKey: 'obc' },
-      { value: 'SC', labelKey: 'sc' }, { value: 'ST', labelKey: 'st' }, { value: 'EWS', labelKey: 'ews' },
+      { value: 'General', labelKey: 'catGeneral' }, { value: 'OBC', labelKey: 'catOBC' },
+      { value: 'SC', labelKey: 'catSC' }, { value: 'ST', labelKey: 'catST' }, { value: 'EWS', labelKey: 'catEWS' },
     ] },
   { key: 'occupation', labelKey: 'occupation', icon: Briefcase, type: 'select',
     options: [
@@ -81,7 +81,7 @@ const categoryColors: Record<string, { bg: string; text: string; border: string;
 // ── Scheme Detail Modal ──────────────────────────────────────────────────────
 
 function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () => void }) {
-  const { localizeScheme, isBookmarked, toggleBookmark, isApplied, toggleApplied, pushRecent } = useApp();
+  const { t, tCategory, localizeScheme, isBookmarked, toggleBookmark, isApplied, toggleApplied, pushRecent } = useApp();
   const loc = localizeScheme(scheme);
   const days = daysUntil(scheme.deadlineISO);
   const bookmarked = isBookmarked(scheme.id);
@@ -112,16 +112,16 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
             <div className="flex-1 min-w-0">
               <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full mb-2 ${cat.bg} ${cat.text} border ${cat.border}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${cat.dot}`} />
-                {scheme.category}
+                {tCategory(scheme.category)}
               </span>
               <h2 className="text-xl font-bold leading-snug text-slate-900 dark:text-white">{loc.name}</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{scheme.ministry}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{loc.ministry}</p>
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
-              <button onClick={() => toggleBookmark(scheme.id)} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <button onClick={() => toggleBookmark(scheme.id)} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label={t('bookmark')}>
                 {bookmarked ? <BookmarkCheck className="w-5 h-5 text-royal-600" /> : <Bookmark className="w-5 h-5 text-slate-400" />}
               </button>
-              <button onClick={onClose} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <button onClick={onClose} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label={t('close')}>
                 <X className="w-5 h-5 text-slate-500" />
               </button>
             </div>
@@ -129,10 +129,10 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
           <div className="flex items-center gap-2 mt-3">
             <div className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${days > 0 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'}`}>
               <Clock className="w-3.5 h-3.5" />
-              {days > 0 ? `${days} days left` : 'Deadline passed'}
+              {days > 0 ? `${days} ${t('daysLeft')}` : t('deadlinePassed')}
             </div>
             <div className="text-xs text-slate-400">•</div>
-            <div className="text-xs text-slate-500">{scheme.state || 'All India'}</div>
+            <div className="text-xs text-slate-500">{loc.state || t('allIndia')}</div>
           </div>
         </div>
 
@@ -142,14 +142,14 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
 
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-royal-500" /> Overview
+              <BookOpen className="w-4 h-4 text-royal-500" /> {t('overview')}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{loc.overview}</p>
           </div>
 
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Benefits
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" /> {t('benefits')}
             </h3>
             <ul className="space-y-1.5">
               {loc.benefits.map((b, i) => (
@@ -162,7 +162,7 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
 
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-              <Users className="w-4 h-4 text-royal-500" /> Eligibility
+              <Users className="w-4 h-4 text-royal-500" /> {t('eligibility')}
             </h3>
             <ul className="space-y-1.5">
               {loc.eligibility.map((e, i) => (
@@ -175,7 +175,7 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
 
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" /> Documents Required
+              <Sparkles className="w-4 h-4 text-amber-500" /> {t('documentsRequired')}
             </h3>
             <div className="flex flex-wrap gap-2">
               {loc.documents.map((d, i) => (
@@ -186,7 +186,7 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
 
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-              <ArrowRight className="w-4 h-4 text-indigo-500" /> How to Apply
+              <ArrowRight className="w-4 h-4 text-indigo-500" /> {t('applicationSteps')}
             </h3>
             <ol className="space-y-2">
               {loc.applicationSteps.map((s, i) => (
@@ -206,7 +206,7 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
             className={`flex-1 inline-flex items-center justify-center gap-2 rounded-2xl font-medium px-5 py-3 transition-all text-sm ${applied ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'btn-secondary'}`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            {applied ? 'Marked as Applied ✓' : 'Mark as Applied'}
+            {applied ? t('markedAsApplied') : t('markAsApplied')}
           </button>
           <a
             href={scheme.applyUrl || scheme.website}
@@ -215,7 +215,7 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
             className="flex-1 btn-primary gradient-btn inline-flex items-center justify-center gap-2 text-sm"
           >
             <ExternalLink className="w-4 h-4" />
-            {scheme.applyUrl ? 'Apply on Official Portal' : 'Visit Official Website'}
+            {scheme.applyUrl ? t('applyOnOfficialPortal') : t('visitOfficialWebsite')}
           </a>
         </div>
       </motion.div>
@@ -226,7 +226,7 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
 // ── Browse Panel ─────────────────────────────────────────────────────────────
 
 function BrowsePanel() {
-  const { localizeScheme, isBookmarked, toggleBookmark } = useApp();
+  const { t, tCategory, localizeScheme, isBookmarked, toggleBookmark } = useApp();
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<SchemeCategory | 'All'>('All');
   const [selectedScheme, setSelectedScheme] = useState<Scheme | null>(null);
@@ -237,10 +237,14 @@ function BrowsePanel() {
       const catOk = activeCategory === 'All' || s.category === activeCategory;
       if (!catOk) return false;
       if (!q) return true;
-      const hay = (s.name + ' ' + s.shortDescription + ' ' + s.tags.join(' ') + ' ' + s.ministry).toLowerCase();
+      const loc = localizeScheme(s);
+      const hay = (
+        s.name + ' ' + s.shortDescription + ' ' + s.tags.join(' ') + ' ' + s.ministry + ' ' +
+        loc.name + ' ' + loc.shortDescription + ' ' + loc.ministry + ' ' + tCategory(s.category)
+      ).toLowerCase();
       return hay.includes(q);
     });
-  }, [query, activeCategory]);
+  }, [query, activeCategory, localizeScheme, tCategory]);
 
   return (
     <div>
@@ -253,11 +257,11 @@ function BrowsePanel() {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search schemes by name, category, ministry..."
+          placeholder={t('browseSearchPlaceholder')}
           className="input pl-12 pr-10 text-base shadow-soft"
         />
         {query && (
-          <button onClick={() => setQuery('')} className="absolute inset-y-0 right-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors">
+          <button onClick={() => setQuery('')} className="absolute inset-y-0 right-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors" aria-label={t('clearSearch')}>
             <X className="w-4 h-4" />
           </button>
         )}
@@ -269,7 +273,7 @@ function BrowsePanel() {
           onClick={() => setActiveCategory('All')}
           className={`chip text-sm font-medium transition-all ${activeCategory === 'All' ? '!bg-royal-600 !text-white shadow-soft' : ''}`}
         >
-          All ({schemes.length})
+          {t('all')} ({schemes.length})
         </button>
         {ALL_CATEGORIES.map((cat) => {
           const count = schemes.filter((s) => s.category === cat).length;
@@ -279,7 +283,7 @@ function BrowsePanel() {
               className={`chip text-sm font-medium transition-all ${activeCategory === cat ? '!bg-royal-600 !text-white shadow-soft' : ''}`}
             >
               <span className={`w-2 h-2 rounded-full ${colors?.dot}`} />
-              {cat} ({count})
+              {tCategory(cat)} ({count})
             </button>
           );
         })}
@@ -289,11 +293,13 @@ function BrowsePanel() {
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {filtered.length === schemes.length
-            ? `Showing all ${schemes.length} schemes`
-            : `${filtered.length} scheme${filtered.length !== 1 ? 's' : ''} found`}
+            ? t('showingAllSchemes').replace('{n}', String(schemes.length))
+            : filtered.length === 1
+            ? t('schemeFoundSingular')
+            : t('schemesFound').replace('{n}', String(filtered.length))}
         </p>
         {query && (
-          <button onClick={() => setQuery('')} className="text-xs text-royal-600 hover:underline">Clear search</button>
+          <button onClick={() => setQuery('')} className="text-xs text-royal-600 hover:underline">{t('clearSearch')}</button>
         )}
       </div>
 
@@ -303,8 +309,8 @@ function BrowsePanel() {
           <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
             <Search className="w-7 h-7 text-slate-400" />
           </div>
-          <p className="font-semibold text-slate-700 dark:text-slate-300 mb-1">No schemes found</p>
-          <p className="text-sm text-slate-500">Try a different keyword or category</p>
+          <p className="font-semibold text-slate-700 dark:text-slate-300 mb-1">{t('noSchemesFoundTitle')}</p>
+          <p className="text-sm text-slate-500">{t('noSchemesFoundSub')}</p>
         </motion.div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -326,11 +332,12 @@ function BrowsePanel() {
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${cat.bg} ${cat.text} border ${cat.border}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${cat.dot}`} />
-                    {scheme.category}
+                    {tCategory(scheme.category)}
                   </span>
                   <button
                     onClick={(e) => { e.stopPropagation(); toggleBookmark(scheme.id); }}
                     className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex-shrink-0"
+                    aria-label={t('bookmark')}
                   >
                     {bookmarked ? <BookmarkCheck className="w-4 h-4 text-royal-600" /> : <Bookmark className="w-4 h-4 text-slate-400" />}
                   </button>
@@ -342,10 +349,10 @@ function BrowsePanel() {
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-1.5 text-xs text-slate-500">
                     <Clock className="w-3.5 h-3.5" />
-                    {days > 0 ? `${days} days left` : <span className="text-rose-500 font-medium">Closed</span>}
+                    {days > 0 ? `${days} ${t('daysLeft')}` : <span className="text-rose-500 font-medium">{t('closed')}</span>}
                   </div>
                   <span className="text-xs font-semibold text-royal-600 dark:text-royal-400 flex items-center gap-1 group-hover:gap-2 transition-all">
-                    View Details <ChevronRight className="w-3.5 h-3.5" />
+                    {t('viewDetails')} <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
               </motion.div>
@@ -362,7 +369,7 @@ function BrowsePanel() {
 // ── Personalized Quiz Panel ───────────────────────────────────────────────────
 
 function PersonalizedPanel() {
-  const { t, lang, user, userProfile, saveProfileToMongo, openAuthModal } = useApp();
+  const { t, tState, lang, user, userProfile, saveProfileToMongo, openAuthModal } = useApp();
   const [step, setStep] = useState(0);
   const [profile, setProfile] = useState<UserProfile>(userProfile || {});
   const [results, setResults] = useState<SchemeMatch[] | null>(null);
@@ -414,13 +421,11 @@ function PersonalizedPanel() {
           <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
             <div className="inline-flex items-center gap-2 glass px-3.5 py-1.5 rounded-full text-xs font-medium text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              {lang === 'ta' ? `${results.length} திட்டங்கள் பகுப்பாய்வு செய்யப்பட்டன`
-                : lang === 'hi' ? `${results.length} योजनाओं का विश्लेषण किया गया`
-                : `${results.length} schemes evaluated`}
+              {t('schemesEvaluated').replace('{n}', String(results.length))}
             </div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              {profileSaved ? 'Profile saved' : savingProfile ? 'Saving...' : user ? `Saved for ${user.email}` : 'Profile active'}
+              {profileSaved ? t('profileSavedShort') : savingProfile ? t('savingState') : user ? `${t('savedForUser')} ${user.email}` : t('profileActive')}
             </div>
           </div>
 
@@ -432,11 +437,11 @@ function PersonalizedPanel() {
                   <Lock className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-royal-950 dark:text-royal-100">Keep your profile saved</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Create an account to preserve your profile details.</p>
+                  <p className="text-xs font-bold text-royal-950 dark:text-royal-100">{t('keepProfileSaved')}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{t('keepProfileSavedSub')}</p>
                 </div>
               </div>
-              <button onClick={() => openAuthModal('register')} className="btn-primary !py-1.5 !px-3 text-xs flex-shrink-0">Create Account</button>
+              <button onClick={() => openAuthModal('register')} className="btn-primary !py-1.5 !px-3 text-xs flex-shrink-0">{t('createAccount')}</button>
             </motion.div>
           )}
 
@@ -461,9 +466,7 @@ function PersonalizedPanel() {
         {results.length > topMatches.length && (
           <div className="mt-12 text-center">
             <h3 className="text-base font-semibold text-slate-700 dark:text-slate-300 mb-4">
-              {lang === 'ta' ? 'நீங்கள் தகுதிபெறக்கூடிய பிற திட்டங்கள்'
-                : lang === 'hi' ? 'अन्य योजनाएं जिनके लिए आप योग्य हो सकते हैं'
-                : 'Other schemes you may qualify for'}
+              {t('otherSchemesQualify')}
             </h3>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {results.slice(6, 9).map((m, i) => <SchemeCard key={m.scheme.id} scheme={m.scheme} eligibilityScore={m.eligibilityScore} index={i} />)}
@@ -483,7 +486,7 @@ function PersonalizedPanel() {
     <div className="max-w-2xl mx-auto">
       {user && (
         <p className="text-xs text-royal-600 dark:text-royal-400 mb-4 text-center font-medium">
-          Logged in as {user.email} — responses auto-saved
+          {t('loggedInAs')} {user.email} — {t('loggedInAutoSave')}
         </p>
       )}
 
@@ -491,9 +494,7 @@ function PersonalizedPanel() {
       <div className="mb-8">
         <div className="flex items-center justify-between text-xs text-slate-500 mb-2 font-medium">
           <span>
-            {lang === 'ta' ? `கேள்வி ${step + 1} / ${totalSteps}`
-              : lang === 'hi' ? `प्रश्न ${step + 1} / ${totalSteps}`
-              : `Question ${step + 1} of ${totalSteps}`}
+            {t('questionOf').replace('{step}', String(step + 1)).replace('{total}', String(totalSteps))}
           </span>
           <span>{Math.round(progress)}%</span>
         </div>
@@ -517,7 +518,7 @@ function PersonalizedPanel() {
                   : filled ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
               }`}
-              aria-label={`Step ${i + 1}`}
+              aria-label={`${t('stepLabel')} ${i + 1}`}
             >
               {filled ? <CheckCircle2 className="w-4 h-4 mx-auto" /> : i + 1}
             </button>
@@ -535,9 +536,7 @@ function PersonalizedPanel() {
             <div>
               <h2 className="font-semibold text-lg">{label}</h2>
               <p className="text-xs text-slate-500">
-                {lang === 'ta' ? 'உங்களுக்கு மிகவும் பொருத்தமான விருப்பத்தைத் தேர்ந்தெடுக்கவும்.'
-                  : lang === 'hi' ? 'अपनी स्थिति के अनुसार सही विकल्प चुनें।'
-                  : 'Select the option that best describes you.'}
+                {t('selectBestOption')}
               </p>
             </div>
           </div>
@@ -547,7 +546,7 @@ function PersonalizedPanel() {
               {field.options?.map((opt) => {
                 const currentVal = String(profile[field.key] ?? '');
                 const selected = currentVal === opt.value;
-                const optLabel = t(opt.labelKey);
+                const optLabel = field.key === 'state' ? tState(opt.value) : t(opt.labelKey);
                 return (
                   <button key={opt.value}
                     onClick={() => { update(field.key, opt.value); setTimeout(() => { if (step < totalSteps - 1) setStep(step + 1); }, 180); }}
@@ -586,7 +585,7 @@ function PersonalizedPanel() {
         {step === totalSteps - 1 ? (
           <button onClick={submit} disabled={savingProfile} className="btn-primary gradient-btn flex items-center gap-2">
             {savingProfile ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            <span>Save &amp; Show Recommendations</span>
+            <span>{t('saveAndShowRecommendations')}</span>
           </button>
         ) : (
           <button onClick={() => setStep(step + 1)} className="btn-primary">{t('next')} <ArrowRight className="w-4 h-4" /></button>
@@ -598,48 +597,46 @@ function PersonalizedPanel() {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
-type Tab = 'browse' | 'personalized';
+interface RecommendPageProps {
+  mode?: 'browse' | 'personalized';
+}
 
-export default function RecommendPage() {
-  const [activeTab, setActiveTab] = useState<Tab>('browse');
+export default function RecommendPage({ mode = 'personalized' }: RecommendPageProps) {
+  const { t } = useApp();
+  const isBrowse = mode === 'browse';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* Page header */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-8">
+      <motion.div
+        key={mode}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-center mb-8"
+      >
         <div className="inline-flex items-center gap-2 glass px-4 py-2 rounded-full text-sm font-medium text-royal-700 dark:text-royal-300 mb-4">
-          <Sparkles className="w-4 h-4" />
-          Government Schemes Explorer
+          {isBrowse ? <LayoutGrid className="w-4 h-4" /> : <ListFilter className="w-4 h-4" />}
+          {t('schemesExplorerBadge')}
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold mb-2">
-          <span className="gradient-text">Find Your Scheme</span>
+          <span className="gradient-text">
+            {isBrowse ? t('browseAllSchemes') : t('personalisedRecommendation')}
+          </span>
         </h1>
         <p className="text-slate-600 dark:text-slate-400 max-w-xl mx-auto text-sm sm:text-base">
-          Explore verified welfare initiatives, calculate your eligibility score, and apply directly via official portals.
+          {isBrowse ? t('browsePageSub') : t('personalisedPageSub')}
         </p>
       </motion.div>
 
-      {/* Tab switcher */}
-      <div className="flex items-center justify-center mb-8">
-        <div className="inline-flex items-center glass rounded-2xl p-1 gap-1">
-          <button
-            onClick={() => setActiveTab('browse')}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === 'browse' ? 'bg-royal-600 text-white shadow-soft' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'}`}
-          >
-            <LayoutGrid className="w-4 h-4" /> Browse All Schemes
-          </button>
-          <button
-            onClick={() => setActiveTab('personalized')}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === 'personalized' ? 'bg-royal-600 text-white shadow-soft' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'}`}
-          >
-            <ListFilter className="w-4 h-4" /> Get Recommendations
-          </button>
-        </div>
-      </div>
-
       <AnimatePresence mode="wait">
-        <motion.div key={activeTab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.2 }}>
-          {activeTab === 'browse' ? <BrowsePanel /> : <PersonalizedPanel />}
+        <motion.div
+          key={mode}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.2 }}
+        >
+          {isBrowse ? <BrowsePanel /> : <PersonalizedPanel />}
         </motion.div>
       </AnimatePresence>
     </div>

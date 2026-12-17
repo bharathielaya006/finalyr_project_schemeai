@@ -1,3 +1,6 @@
+import { Lang, translations } from './i18n';
+import { getLocalizedScheme } from './schemeTranslations';
+
 export type SchemeCategory =
   | 'Scholarship'
   | 'Farmer'
@@ -1557,12 +1560,20 @@ export function getSchemeById(id: string): Scheme | undefined {
   return schemes.find((s) => s.id === id);
 }
 
-export function searchSchemes(query: string): Scheme[] {
+export function searchSchemes(query: string, lang: Lang = 'en'): Scheme[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const words = q.split(/\s+/).filter((w) => w.length >= 2);
   return schemes.filter((s) => {
-    const haystack = (s.name + ' ' + s.category + ' ' + s.shortDescription + ' ' + s.tags.join(' ') + ' ' + s.ministry).toLowerCase();
-    return haystack.includes(q);
+    const loc = getLocalizedScheme(s, lang);
+    const catKey = `cat_${s.category.replace(/\s+/g, '_')}`;
+    const localizedCategory = translations[lang]?.[catKey] || s.category;
+    const haystack = (
+      s.name + ' ' + s.category + ' ' + s.shortDescription + ' ' + s.tags.join(' ') + ' ' + s.ministry + ' ' +
+      loc.name + ' ' + loc.shortDescription + ' ' + loc.ministry + ' ' + localizedCategory
+    ).toLowerCase();
+    if (haystack.includes(q)) return true;
+    return words.length > 0 && words.every((w) => haystack.includes(w));
   });
 }
 

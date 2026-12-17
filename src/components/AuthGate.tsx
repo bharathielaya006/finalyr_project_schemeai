@@ -14,11 +14,14 @@ import {
   Brain,
   FileCheck2,
   Globe2,
+  Globe,
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
+import { Lang, langNames } from '@/data/i18n';
 
 export default function AuthGate() {
-  const { login, register, mongoStatus } = useApp();
+  const { t, lang, setLang, login, register, mongoStatus } = useApp();
+  const [langOpen, setLangOpen] = useState(false);
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -35,12 +38,12 @@ export default function AuthGate() {
     setSuccessMsg(null);
 
     if (!email || !password) {
-      setErrorMsg('Please enter both email and password.');
+      setErrorMsg(t('errEmailPasswordRequired'));
       return;
     }
 
     if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters long.');
+      setErrorMsg(t('errPasswordMin6'));
       return;
     }
 
@@ -62,7 +65,7 @@ export default function AuthGate() {
         }
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Authentication failed');
+      setErrorMsg(err.message || t('errAuthFailed'));
     } finally {
       setLoading(false);
     }
@@ -96,22 +99,70 @@ export default function AuthGate() {
               <span>Scheme</span>
               <span className="gradient-text">AI</span>
             </div>
-            <p className="text-[11px] text-slate-400">Central & State Government Schemes Portal</p>
+            <p className="text-[11px] text-slate-400">{t('portalSubtitle')}</p>
           </div>
         </div>
 
-        {/* System Status Pill */}
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 shadow-soft">
-          <span className="flex items-center gap-1.5 text-[11px]">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                mongoStatus.connected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-              }`}
-            />
-            {mongoStatus.connected
-              ? 'System Live & Secure'
-              : 'Connecting...'}
-          </span>
+        <div className="flex items-center gap-3">
+          {/* Language Switcher */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setLangOpen((p) => !p)}
+              className="px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors"
+              aria-label={t('languageSelector')}
+            >
+              <Globe className="w-3.5 h-3.5 text-royal-400" />
+              <span>{langNames[lang]}</span>
+            </button>
+            <AnimatePresence>
+              {langOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setLangOpen(false)} />
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 mt-2 w-40 bg-slate-900 border border-white/10 rounded-2xl p-1.5 z-50 shadow-2xl"
+                  >
+                    {(Object.keys(langNames) as Lang[]).map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => {
+                          setLang(l);
+                          setLangOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between transition-colors ${
+                          lang === l
+                            ? 'bg-royal-600/30 text-royal-300 font-semibold'
+                            : 'hover:bg-white/5 text-slate-300'
+                        }`}
+                      >
+                        <span>{langNames[l]}</span>
+                        {lang === l && <span className="w-2 h-2 rounded-full bg-royal-400" />}
+                      </button>
+                    ))}
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* System Status Pill */}
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 shadow-soft">
+            <span className="flex items-center gap-1.5 text-[11px]">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  mongoStatus.connected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                }`}
+              />
+              {mongoStatus.connected
+                ? t('systemLiveSecure')
+                : t('connecting')}
+            </span>
+          </div>
         </div>
       </header>
 
@@ -126,17 +177,16 @@ export default function AuthGate() {
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-royal-500/10 border border-royal-500/30 text-royal-300 mb-4">
               <ShieldCheck className="w-4 h-4 text-royal-400" />
-              <span>Mandatory Citizen Login to Proceed</span>
+              <span>{t('mandatoryCitizenLogin')}</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-              Unlock Your Eligible <br />
-              <span className="gradient-text">Government Benefits</span>
+              {t('authHeroTitle1')} <br />
+              <span className="gradient-text">{t('authHeroTitleHighlight')}</span>
             </h1>
 
             <p className="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              Log in with your credentials to access personalized scheme recommendations, calculate
-              your eligibility score, and manage your citizen profile.
+              {t('authHeroSub')}
             </p>
           </motion.div>
 
@@ -151,9 +201,9 @@ export default function AuthGate() {
               <div className="w-8 h-8 rounded-xl bg-royal-500/20 text-royal-400 flex items-center justify-center mb-2.5">
                 <Brain className="w-4 h-4" />
               </div>
-              <h3 className="font-semibold text-sm text-white">Smart Eligibility Matching</h3>
+              <h3 className="font-semibold text-sm text-white">{t('authFeat1Title')}</h3>
               <p className="text-xs text-slate-400 mt-1">
-                Instantly calculates eligibility across scholarships, farmers, women, and loans.
+                {t('authFeat1Desc')}
               </p>
             </motion.div>
 
@@ -166,9 +216,9 @@ export default function AuthGate() {
               <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2.5">
                 <ShieldCheck className="w-4 h-4" />
               </div>
-              <h3 className="font-semibold text-sm text-white">Secure Cloud Storage</h3>
+              <h3 className="font-semibold text-sm text-white">{t('authFeat2Title')}</h3>
               <p className="text-xs text-slate-400 mt-1">
-                Your credentials and citizen profile are encrypted and protected with industry standards.
+                {t('authFeat2Desc')}
               </p>
             </motion.div>
 
@@ -181,9 +231,9 @@ export default function AuthGate() {
               <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-2.5">
                 <Globe2 className="w-4 h-4" />
               </div>
-              <h3 className="font-semibold text-sm text-white">Multilingual Assistant</h3>
+              <h3 className="font-semibold text-sm text-white">{t('authFeat3Title')}</h3>
               <p className="text-xs text-slate-400 mt-1">
-                Full portal support in English, தமிழ் (Tamil), and हिंदी (Hindi).
+                {t('authFeat3Desc')}
               </p>
             </motion.div>
 
@@ -196,9 +246,9 @@ export default function AuthGate() {
               <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center mb-2.5">
                 <FileCheck2 className="w-4 h-4" />
               </div>
-              <h3 className="font-semibold text-sm text-white">Document Checklists</h3>
+              <h3 className="font-semibold text-sm text-white">{t('authFeat4Title')}</h3>
               <p className="text-xs text-slate-400 mt-1">
-                Step-by-step required documents and application portal links for every scheme.
+                {t('authFeat4Desc')}
               </p>
             </motion.div>
           </div>
@@ -225,7 +275,7 @@ export default function AuthGate() {
                   mode === 'login' ? 'text-royal-400' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Sign In
+                {t('signIn')}
                 {mode === 'login' && (
                   <motion.div
                     layoutId="authGateTab"
@@ -245,7 +295,7 @@ export default function AuthGate() {
                   mode === 'register' ? 'text-royal-400' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Create Account
+                {t('createAccount')}
                 {mode === 'register' && (
                   <motion.div
                     layoutId="authGateTab"
@@ -257,12 +307,12 @@ export default function AuthGate() {
 
             <div className="mb-5">
               <h2 className="text-xl font-bold text-white">
-                {mode === 'login' ? 'Citizen Sign In' : 'Create New Citizen Account'}
+                {mode === 'login' ? t('citizenSignIn') : t('createNewCitizenAccount')}
               </h2>
               <p className="text-xs text-slate-400 mt-1">
                 {mode === 'login'
-                  ? 'Enter your email and password to proceed into the portal.'
-                  : 'Register with your email and password to initialize your citizen profile.'}
+                  ? t('signInSub')
+                  : t('createAccountSub')}
               </p>
             </div>
 
@@ -297,7 +347,7 @@ export default function AuthGate() {
               {mode === 'register' && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                    Full Name (Optional)
+                    {t('fullNameOptional')}
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
@@ -305,7 +355,7 @@ export default function AuthGate() {
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Ramesh Kumar"
+                      placeholder={t('namePlaceholder')}
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/40 focus:border-royal-500 transition-all"
                     />
                   </div>
@@ -314,7 +364,7 @@ export default function AuthGate() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Email Address <span className="text-rose-400">*</span>
+                  {t('emailAddress')} <span className="text-rose-400">*</span>
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
@@ -323,7 +373,7 @@ export default function AuthGate() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="citizen@example.com"
+                    placeholder={t('emailPlaceholder')}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/40 focus:border-royal-500 transition-all"
                   />
                 </div>
@@ -331,7 +381,7 @@ export default function AuthGate() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Password <span className="text-rose-400">*</span>
+                  {t('passwordLabel')} <span className="text-rose-400">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
@@ -341,14 +391,14 @@ export default function AuthGate() {
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
+                    placeholder={t('min6Chars')}
                     className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-white/10 bg-white/5 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-royal-500/40 focus:border-royal-500 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3.5 top-3 text-slate-500 hover:text-slate-300"
-                    aria-label="Toggle password visibility"
+                    aria-label={t('togglePasswordVisibility')}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -365,7 +415,7 @@ export default function AuthGate() {
                 ) : (
                   <>
                     <span>
-                      {mode === 'login' ? 'Sign In & Enter Portal' : 'Create Account & Enter'}
+                      {mode === 'login' ? t('signInAndEnter') : t('createAccountAndEnter')}
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -375,19 +425,19 @@ export default function AuthGate() {
 
             {/* Quick Demo Helper */}
             <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-              <span>Need test credentials?</span>
+              <span>{t('needTestCreds')}</span>
               <button
                 type="button"
                 onClick={handleQuickDemo}
                 className="text-royal-400 hover:text-royal-300 font-semibold underline underline-offset-2"
               >
-                Use Demo Login
+                {t('useDemoLogin')}
               </button>
             </div>
 
             {/* Security note */}
             <div className="mt-3 p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-slate-400 text-center leading-relaxed">
-              🔐 All personal information is encrypted & secured.
+              {t('securityNoteAuth')}
             </div>
           </motion.div>
         </div>
@@ -395,7 +445,7 @@ export default function AuthGate() {
 
       {/* Footer */}
       <footer className="relative z-10 max-w-7xl mx-auto w-full px-6 py-4 text-center text-xs text-slate-500 border-t border-white/5">
-        SchemeAI Government Portal • Official citizen services & scheme access
+        {t('authFooter')}
       </footer>
     </div>
   );

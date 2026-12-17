@@ -5,16 +5,15 @@ import {
   Sparkles,
   Home,
   MessageSquare,
-  Compass,
+  LayoutGrid,
+  ListFilter,
   LayoutDashboard,
-  Shield,
   Moon,
   Sun,
   Menu,
   X,
   Globe,
   User,
-  LogIn,
   LogOut,
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
@@ -23,8 +22,8 @@ import { Lang, langNames } from '@/data/i18n';
 const navItems = [
   { to: '/', label: 'home', icon: Home },
   { to: '/chat', label: 'chat', icon: MessageSquare },
-  { to: '/recommend', label: 'recommend', icon: Compass },
-  { to: '/profile', label: 'profile', icon: User },
+  { to: '/browse', label: 'browseAllSchemes', icon: LayoutGrid },
+  { to: '/recommend', label: 'personalisedRecommendation', icon: ListFilter },
   { to: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
 ];
 
@@ -33,11 +32,12 @@ export default function Navbar() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const profileActive = location.pathname === '/profile';
 
   return (
     <header className="sticky top-0 z-50 glass border-b border-white/40 dark:border-white/5">
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5 group" onClick={() => setMobileOpen(false)}>
+      <nav className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <Link to="/" className="flex items-center gap-2.5 group flex-shrink-0" onClick={() => setMobileOpen(false)}>
           <div className="relative">
             <div className="w-9 h-9 rounded-2xl gradient-btn flex items-center justify-center shadow-soft-lg group-hover:scale-110 transition-transform">
               <Sparkles className="w-5 h-5 text-white" />
@@ -48,13 +48,13 @@ export default function Navbar() {
             <span className="font-semibold text-lg tracking-tight">
               Scheme<span className="gradient-text">AI</span>
             </span>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 -mt-0.5 hidden sm:block">
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 -mt-0.5 hidden sm:block whitespace-nowrap">
               {t('logoSub')}
             </div>
           </div>
         </Link>
 
-        <div className="hidden md:flex items-center gap-1">
+        <div className="hidden lg:flex items-center gap-0.5">
           {navItems.map((item) => {
             const active = location.pathname === item.to;
             const Icon = item.icon;
@@ -62,13 +62,13 @@ export default function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`relative px-3.5 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-1.5 ${
+                className={`relative px-2.5 xl:px-3 py-2 rounded-xl text-xs xl:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${
                   active
                     ? 'text-royal-600 dark:text-royal-300'
                     : 'text-slate-600 dark:text-slate-300 hover:text-royal-600 dark:hover:text-royal-300 hover:bg-royal-50/60 dark:hover:bg-slate-800/60'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 flex-shrink-0" />
                 {t(item.label)}
                 {active && (
                   <motion.span
@@ -82,16 +82,30 @@ export default function Navbar() {
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Right Controls: Profile, Language Switcher, Theme Toggle, User Name */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {/* Profile Link */}
+          <Link
+            to="/profile"
+            className={`hidden sm:flex relative px-2.5 xl:px-3 py-2 rounded-xl text-xs xl:text-sm font-medium transition-all items-center gap-1.5 whitespace-nowrap ${
+              profileActive
+                ? 'text-royal-600 dark:text-royal-300 bg-royal-50 dark:bg-royal-900/30'
+                : 'text-slate-600 dark:text-slate-300 hover:text-royal-600 dark:hover:text-royal-300 hover:bg-royal-50/60 dark:hover:bg-slate-800/60'
+            }`}
+          >
+            <User className="w-4 h-4 flex-shrink-0" />
+            <span>{t('profile')}</span>
+          </Link>
+
           {/* Language Switcher */}
           <div className="relative">
             <button
               onClick={() => setLangOpen((p) => !p)}
-              className="btn-ghost !px-3 !py-2 text-sm flex items-center gap-1.5 border border-slate-200/80 dark:border-slate-800"
-              aria-label="Language selector"
+              className="btn-ghost !px-2.5 !py-2 text-xs xl:text-sm flex items-center gap-1.5 border border-slate-200/80 dark:border-slate-800 whitespace-nowrap"
+              aria-label={t('languageSelector')}
             >
-              <Globe className="w-4 h-4 text-royal-600 dark:text-royal-400" />
-              <span className="font-medium text-xs sm:text-sm">{langNames[lang]}</span>
+              <Globe className="w-4 h-4 text-royal-600 dark:text-royal-400 flex-shrink-0" />
+              <span className="font-medium">{langNames[lang]}</span>
             </button>
             <AnimatePresence>
               {langOpen && (
@@ -127,17 +141,18 @@ export default function Navbar() {
             </AnimatePresence>
           </div>
 
-          <button onClick={toggleTheme} className="btn-ghost !p-2.5" aria-label="Toggle theme">
+          {/* Theme Toggle */}
+          <button onClick={toggleTheme} className="btn-ghost !p-2.5" aria-label={t('toggleTheme')}>
             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
 
-          {/* User Auth & Logout */}
+          {/* User Name & Logout */}
           {user && (
             <div className="flex items-center gap-1">
               <Link
                 to="/profile"
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:border-royal-300 dark:hover:border-royal-700 bg-white/50 dark:bg-slate-800/50 transition-all text-xs font-semibold"
-                title={`Logged in as ${user.email}`}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:border-royal-300 dark:hover:border-royal-700 bg-white/50 dark:bg-slate-800/50 transition-all text-xs font-semibold"
+                title={`${t('loggedInAs')} ${user.email}`}
               >
                 <div className="relative">
                   <div className="w-6 h-6 rounded-full gradient-btn text-white flex items-center justify-center text-[11px] font-bold">
@@ -156,22 +171,18 @@ export default function Navbar() {
               <button
                 onClick={logout}
                 className="btn-ghost !p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                title="Sign Out"
-                aria-label="Sign Out"
+                title={t('signOut')}
+                aria-label={t('signOut')}
               >
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
           )}
 
-          <Link to="/recommend" className="hidden sm:inline-flex btn-primary !py-2.5 !px-4 text-sm">
-            {t('getStarted')}
-          </Link>
-
           <button
-            className="md:hidden btn-ghost !p-2.5"
+            className="lg:hidden btn-ghost !p-2.5"
             onClick={() => setMobileOpen((p) => !p)}
-            aria-label="Menu"
+            aria-label={t('menuLabel')}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -184,10 +195,10 @@ export default function Navbar() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="md:hidden overflow-hidden border-t border-slate-200/60 dark:border-slate-800 glass-strong"
+            className="lg:hidden overflow-hidden border-t border-slate-200/60 dark:border-slate-800 glass-strong"
           >
             <div className="px-4 py-3 flex flex-col gap-1">
-              {navItems.map((item) => {
+              {[...navItems, { to: '/profile', label: 'profile', icon: User }].map((item) => {
                 const active = location.pathname === item.to;
                 const Icon = item.icon;
                 return (
@@ -215,7 +226,7 @@ export default function Navbar() {
                   className="mt-2 w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
-                  Sign Out ({user.email})
+                  {t('signOut')} ({user.email})
                 </button>
               )}
             </div>

@@ -72,4 +72,17 @@
   .scrollbar-thin::-webkit-scrollbar-thumb {
     @apply bg-slate-300 dark:bg-slate-700 rounded-full;
   }
+  .scrollbar-visible {
+    scrollbar-width: thin;
+    scrollbar-color: #3b82f6 rgba(148, 163, 184, 0.2);
+  }
+  .scrollbar-visible::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scrollbar-visible::-webkit-scrollbar-track {
+    @apply bg-slate-100 dark:bg-slate-800/80 rounded-full;
+  }
+  .scrollbar-visible::-webkit-scrollbar-thumb {
+    @apply bg-royal-500/80 hover:bg-royal-600 rounded-full;
+  }
 }

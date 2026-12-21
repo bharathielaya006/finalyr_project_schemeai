@@ -14,7 +14,7 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/schemeai';
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '12mb' }));
 
 // MongoDB Connection
 let isConnected = false;
@@ -670,14 +670,15 @@ const HF_MODEL = 'mistralai/Mistral-7B-Instruct-v0.3';
 
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message, lang, history } = req.body;
+    const { message, lang, langName, history } = req.body;
     if (!message) return res.status(400).json({ error: 'message is required' });
 
+    const targetLanguage = langName || (lang === 'ta' ? 'Tamil' : lang === 'hi' ? 'Hindi' : 'English');
     const systemPrompt = lang === 'ta'
-      ? 'நீங்கள் SchemeAI என்ற AI உதவியாளர். இந்திய அரசு திட்டங்கள், விவசாயிகள் திட்டங்கள், கல்வி உதவித்தொகைகள், பெண்கள் நலத் திட்டங்கள், சுகாதார காப்பீடு, வணிகக் கடன்கள் குறித்து தமிழில் பதிலளிக்கவும். சுருக்கமாகவும் தெளிவாகவும் பதிலளிக்கவும்.'
+      ? 'நீங்கள் SchemeAI என்ற AI உதவியாளர். பயனர்கள் சென்னை, மதுரை, கொங்கு, நெல்லை உள்ளிட்ட எந்த வட்டார தமிழ் பேச்சு வழக்கிலோ, ஸ்லாங்க் அல்லது தங்லிஷில் (Tanglish) கேட்டாலும் அவர்களின் நோக்கத்தைப் புரிந்துகொண்டு, எப்போதும் தெளிவான மற்றும் எளிய தமிழிலேயே பதிலளிக்கவும். இந்திய அரசு திட்டங்கள், விவசாயிகள் திட்டங்கள், கல்வி உதவித்தொகைகள், பெண்கள் நலத் திட்டங்கள், சுகாதார காப்பீடு, வணிகக் கடன்கள் குறித்து சுருக்கமாகவும், குரலில் படிக்க எளிதாகவும் பதிலளிக்கவும். மார்க்டவுன் குறியீடுகளைத் தவிர்க்கவும்.'
       : lang === 'hi'
-      ? 'आप SchemeAI AI सहायक हैं। भारतीय सरकारी योजनाओं, किसान योजनाओं, छात्रवृत्ति, महिला कल्याण, स्वास्थ्य बीमा और व्यापार ऋण के बारे में हिंदी में उत्तर दें। संक्षिप्त और स्पष्ट उत्तर दें।'
-      : 'You are SchemeAI, an expert AI assistant for Indian government schemes. Help users with farmer schemes (PM-KISAN, PMFBY etc.), scholarships, women welfare, health insurance (Ayushman Bharat), startup loans, senior citizen pensions, and other central/state government programs. Give clear, concise answers in English.';
+      ? 'आप SchemeAI AI सहायक हैं। उपयोगकर्ता चाहे हिंदी, हिंग्लिश (Hinglish) या बोलचाल की भाषा में प्रश्न पूछें, उनका आशय समझकर हमेशा स्पष्ट और सरल हिंदी में ही उत्तर दें। भारतीय सरकारी योजनाओं, किसान योजनाओं, छात्रवृत्ति, महिला कल्याण, स्वास्थ्य बीमा और व्यापार ऋण के बारे में संक्षिप्त और बोलने में आसान उत्तर दें। मार्कडाउन चिन्हों से बचें।'
+      : `You are SchemeAI, an expert AI assistant for Indian government schemes. Understand user intent across casual English, regional dialects, and colloquial phrasing. Always reply completely in ${targetLanguage} clearly, concisely, and in a natural style suitable for both reading on screen and text-to-speech playback. Avoid markdown symbols.`;
 
     // Build conversation messages
     const messages = [];
@@ -737,6 +738,48 @@ app.post('/api/chat', async (req, res) => {
     res.json({ reply });
   } catch (err) {
     console.error('Chat endpoint error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── HuggingFace Whisper Speech-to-Text Fallback Endpoint ───────────────────
+const HF_ASR_MODEL = 'openai/whisper-large-v3';
+
+app.post('/api/transcribe', async (req, res) => {
+  try {
+    const { audioBase64, mimeType, lang } = req.body;
+    if (!audioBase64) {
+      return res.status(400).json({ error: 'audioBase64 is required' });
+    }
+    if (!HF_TOKEN) {
+      return res.status(503).json({ error: 'Speech transcription service not configured' });
+    }
+
+    const audioBuffer = Buffer.from(audioBase64, 'base64');
+    const hfRes = await fetch(
+      `https://router.huggingface.co/hf-inference/models/${HF_ASR_MODEL}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${HF_TOKEN}`,
+          'Content-Type': mimeType || 'audio/webm',
+          'x-wait-for-model': 'true',
+        },
+        body: audioBuffer,
+      }
+    );
+
+    if (!hfRes.ok) {
+      const errText = await hfRes.text();
+      console.error('HF ASR error:', hfRes.status, errText);
+      return res.status(502).json({ error: `ASR error: ${hfRes.status}` });
+    }
+
+    const data = await hfRes.json();
+    const text = (data?.text || '').trim();
+    res.json({ text, lang });
+  } catch (err) {
+    console.error('Transcribe endpoint error:', err);
     res.status(500).json({ error: err.message });
   }
 });

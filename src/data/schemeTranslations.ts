@@ -1,7 +1,7 @@
 import { Scheme, SchemeCategory } from './schemes';
 import { Lang } from './i18n';
 
-interface SchemeTranslation {
+export interface SchemeTranslation {
   name: string;
   category?: SchemeCategory;
   categoryLabel?: string;
@@ -18,7 +18,13 @@ interface SchemeTranslation {
   faqs: { q: string; a: string }[];
 }
 
-export const schemeTranslations: Record<'ta' | 'hi', Record<string, SchemeTranslation>> = {
+const allIndiaLabels: Partial<Record<Lang, string>> = {
+  en: 'All India',
+  ta: 'அனைத்து இந்தியா',
+  hi: 'संपूर्ण भारत',
+};
+
+export const schemeTranslations: Partial<Record<'ta' | 'hi', Record<string, SchemeTranslation>>> = {
   ta: {
     'pm-kisan': {
       name: 'பிரதம மந்திரி கிசான் சம்மான் நிதி (PM-Kisan)',
@@ -1924,9 +1930,15 @@ export const schemeTranslations: Record<'ta' | 'hi', Record<string, SchemeTransl
   },
 };
 
-export function getLocalizedScheme(scheme: Scheme, lang: Lang): Scheme {
+export function getLocalizedScheme(
+  scheme: Scheme,
+  lang: Lang,
+  dynamicTranslations?: Record<string, SchemeTranslation>
+): Scheme {
   if (lang === 'en') return scheme;
-  const trans = schemeTranslations[lang]?.[scheme.id];
+  const staticTrans =
+    lang === 'ta' || lang === 'hi' ? schemeTranslations[lang]?.[scheme.id] : undefined;
+  const trans = staticTrans || dynamicTranslations?.[scheme.id];
   if (!trans) return scheme;
 
   return {
@@ -1940,7 +1952,9 @@ export function getLocalizedScheme(scheme: Scheme, lang: Lang): Scheme {
     documents: trans.documents || scheme.documents,
     applicationSteps: trans.applicationSteps || scheme.applicationSteps,
     importantDates: trans.importantDates || scheme.importantDates,
-    state: trans.state || (scheme.state === 'All India' ? (lang === 'ta' ? 'அனைத்து இந்தியா' : 'संपूर्ण भारत') : scheme.state),
+    state:
+      trans.state ||
+      (scheme.state === 'All India' ? allIndiaLabels[lang] || scheme.state : scheme.state),
     aiExplanation: trans.aiExplanation || scheme.aiExplanation,
     faqs: trans.faqs || scheme.faqs,
   };

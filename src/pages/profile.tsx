@@ -24,7 +24,6 @@ import {
 import { Link } from 'react-router-dom';
 import { useApp } from '@/store/AppContext';
 import { UserProfile } from '@/data/schemes';
-import { stateTranslations } from '@/data/i18n';
 
 const states = [
   'Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana',
@@ -36,7 +35,7 @@ const states = [
 export default function ProfilePage() {
   const {
     t,
-    lang,
+    tState,
     user,
     userProfile,
     saveProfileToMongo,
@@ -109,9 +108,6 @@ export default function ProfilePage() {
     (k) => formData[k] !== undefined && formData[k] !== '' && formData[k] !== null
   ).length;
   const completionPercentage = Math.round((filledCount / profileKeys.length) * 100);
-
-  // Localized state list
-  const stateLabels = stateTranslations[lang] || stateTranslations['en'];
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -320,7 +316,7 @@ export default function ProfilePage() {
                     <option value="">{t('selectState')}</option>
                     {states.map((s) => (
                       <option key={s} value={s}>
-                        {stateLabels[s] || s}
+                        {tState(s)}
                       </option>
                     ))}
                   </select>
@@ -592,7 +588,7 @@ export default function ProfilePage() {
                   ) : (
                     <Save className="w-4 h-4" />
                   )}
-                  <span>Save</span>
+                  <span>{saving ? t('savingState') : t('save')}</span>
                 </button>
               </div>
             </div>

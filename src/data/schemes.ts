@@ -1,5 +1,7 @@
 import { Lang, translations } from './i18n';
-import { getLocalizedScheme } from './schemeTranslations';
+import { getLocalizedScheme, SchemeTranslation } from './schemeTranslations';
+import { extraSchemesPart1 } from './extraSchemesPart1';
+import { extraSchemesPart2 } from './extraSchemesPart2';
 
 export type SchemeCategory =
   | 'Scholarship'
@@ -49,9 +51,36 @@ export interface Scheme {
   educations?: string[];
   deadlineISO: string; // for countdown
   state?: string;
+  incomeLimitText?: string;
+  financialAssistance?: string;
+  disabilityOnly?: boolean;
+  minorityOnly?: boolean;
+  maritalStatuses?: string[];
+  verificationStatus?: 'verified' | 'requires_verification';
+  sourceLabel?: 'Central Government' | 'Tamil Nadu Government' | 'Central & State';
+  i18n?: {
+    ta?: {
+      name: string;
+      ministry: string;
+      shortDescription: string;
+      financialAssistance?: string;
+      incomeLimitText?: string;
+      state?: string;
+      aiExplanation?: string;
+    };
+    hi?: {
+      name: string;
+      ministry: string;
+      shortDescription: string;
+      financialAssistance?: string;
+      incomeLimitText?: string;
+      state?: string;
+      aiExplanation?: string;
+    };
+  };
 }
 
-export const schemes: Scheme[] = [
+const coreSchemes: Scheme[] = [
   {
     id: 'pm-kisan',
     name: 'PM-Kisan Samman Nidhi',
@@ -1543,6 +1572,8 @@ export const schemes: Scheme[] = [
   },
 ];
 
+export const schemes: Scheme[] = [...coreSchemes, ...extraSchemesPart1, ...extraSchemesPart2];
+
 export const popularSearches = [
   'Scholarship',
   'PM Kisan',
@@ -1560,14 +1591,19 @@ export function getSchemeById(id: string): Scheme | undefined {
   return schemes.find((s) => s.id === id);
 }
 
-export function searchSchemes(query: string, lang: Lang = 'en'): Scheme[] {
+export function searchSchemes(
+  query: string,
+  lang: Lang = 'en',
+  dynamicSchemes?: Record<string, SchemeTranslation>,
+  dynamicUi?: Record<string, string>
+): Scheme[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const words = q.split(/\s+/).filter((w) => w.length >= 2);
   return schemes.filter((s) => {
-    const loc = getLocalizedScheme(s, lang);
+    const loc = getLocalizedScheme(s, lang, dynamicSchemes);
     const catKey = `cat_${s.category.replace(/\s+/g, '_')}`;
-    const localizedCategory = translations[lang]?.[catKey] || s.category;
+    const localizedCategory = translations[lang]?.[catKey] || dynamicUi?.[catKey] || s.category;
     const haystack = (
       s.name + ' ' + s.category + ' ' + s.shortDescription + ' ' + s.tags.join(' ') + ' ' + s.ministry + ' ' +
       loc.name + ' ' + loc.shortDescription + ' ' + loc.ministry + ' ' + localizedCategory
@@ -1607,39 +1643,42 @@ export interface SchemeMatch {
 }
 
 export function recommendSchemes(profile: UserProfile): SchemeMatch[] {
+  const userMarital = (profile.maritalStatus || profile.familyStatus || '').toLowerCase();
+  const userState = (profile.state || '').trim().toLowerCase();
+
   const matches: SchemeMatch[] = schemes.map((scheme) => {
     let score = 40; // base
     const matched: string[] = [];
 
     if (scheme.minAge != null && profile.age != null) {
       if (profile.age >= scheme.minAge) {
-        score += 15;
+        score += 12;
         matched.push('Age');
       } else {
-        score -= 25;
+        score -= 28;
       }
     }
     if (scheme.maxAge != null && profile.age != null) {
       if (profile.age <= scheme.maxAge) {
-        score += 10;
+        score += 8;
         matched.push('Age range');
       } else {
-        score -= 20;
+        score -= 22;
       }
     }
 
     if (scheme.gender && scheme.gender !== 'Any' && profile.gender) {
       if (scheme.gender.toLowerCase() === profile.gender.toLowerCase()) {
-        score += 18;
+        score += 16;
         matched.push('Gender');
       } else {
-        score -= 30;
+        score -= 35;
       }
     }
 
     if (scheme.maxIncomeLakh != null && profile.annualIncomeLakh != null) {
       if (profile.annualIncomeLakh <= scheme.maxIncomeLakh) {
-        score += 20;
+        score += 18;
         matched.push('Income');
       } else {
         score -= 25;
@@ -1648,16 +1687,16 @@ export function recommendSchemes(profile: UserProfile): SchemeMatch[] {
 
     if (scheme.categories && scheme.categories.length && profile.category) {
       if (scheme.categories.includes(profile.category)) {
-        score += 15;
+        score += 12;
         matched.push('Category');
       } else {
-        score -= 15;
+        score -= 18;
       }
     }
 
     if (scheme.occupations && scheme.occupations.length && profile.occupation) {
       if (scheme.occupations.some((o) => o.toLowerCase() === profile.occupation?.toLowerCase())) {
-        score += 15;
+        score += 14;
         matched.push('Occupation');
       }
     }
@@ -1669,7 +1708,49 @@ export function recommendSchemes(profile: UserProfile): SchemeMatch[] {
       }
     }
 
-    score = Math.max(12, Math.min(99, score));
+    // Location / State matching
+    if (scheme.states && scheme.states.length > 0 && userState) {
+      const stateMatch = scheme.states.some((st) => st.toLowerCase() === userState);
+      if (stateMatch) {
+        score += 20;
+        matched.push('State');
+      } else {
+        score -= 35;
+      }
+    }
+
+    // Disability matching
+    if (scheme.disabilityOnly) {
+      if (profile.disability) {
+        score += 25;
+        matched.push('Disability');
+      } else if (profile.disability === false) {
+        score -= 35;
+      }
+    }
+
+    // Minority matching
+    if (scheme.minorityOnly) {
+      if (profile.minority) {
+        score += 22;
+        matched.push('Minority');
+      } else if (profile.minority === false) {
+        score -= 30;
+      }
+    }
+
+    // Marital / Family status matching (Widow, Single, Married, etc.)
+    if (scheme.maritalStatuses && scheme.maritalStatuses.length > 0 && userMarital) {
+      const mMatch = scheme.maritalStatuses.some((ms) => userMarital.includes(ms.toLowerCase()));
+      if (mMatch) {
+        score += 22;
+        matched.push('Family status');
+      } else {
+        score -= 30;
+      }
+    }
+
+    score = Math.max(8, Math.min(99, score));
     return { scheme, eligibilityScore: score, matchedTags: matched };
   });
 

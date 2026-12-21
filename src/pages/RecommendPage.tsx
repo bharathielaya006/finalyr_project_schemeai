@@ -4,13 +4,14 @@ import {
   MapPin, Calendar, User, IndianRupee, Users, Briefcase, GraduationCap,
   Accessibility, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, RotateCcw,
   Lock, Search, X, BookOpen, Bookmark, BookmarkCheck, Clock, ChevronRight,
-  LayoutGrid, ListFilter, ExternalLink,
+  LayoutGrid, ListFilter, ExternalLink, Mic, MicOff,
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import {
   UserProfile, recommendSchemes, SchemeMatch, schemes, Scheme, SchemeCategory, daysUntil,
 } from '@/data/schemes';
 import SchemeCard from '@/components/SchemeCard';
+import { useSpeechToText } from '@/hooks/useSpeechToText';
 
 interface FieldConfig {
   key: keyof UserProfile;
@@ -226,10 +227,24 @@ function SchemeDetailModal({ scheme, onClose }: { scheme: Scheme; onClose: () =>
 // ── Browse Panel ─────────────────────────────────────────────────────────────
 
 function BrowsePanel() {
-  const { t, tCategory, localizeScheme, isBookmarked, toggleBookmark } = useApp();
+  const { t, tCategory, localizeScheme, lang } = useApp();
+  const { isBookmarked, toggleBookmark } = useApp();
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<SchemeCategory | 'All'>('All');
   const [selectedScheme, setSelectedScheme] = useState<Scheme | null>(null);
+
+  const {
+    listening: voiceListening,
+    processing: voiceProcessing,
+    error: voiceError,
+    clearError: clearVoiceError,
+    toggle: toggleVoice,
+  } = useSpeechToText({
+    lang,
+    t,
+    currentText: query,
+    onTextChange: setQuery,
+  });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -258,14 +273,49 @@ function BrowsePanel() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('browseSearchPlaceholder')}
-          className="input pl-12 pr-10 text-base shadow-soft"
+          className="input pl-12 pr-20 text-base shadow-soft"
         />
-        {query && (
-          <button onClick={() => setQuery('')} className="absolute inset-y-0 right-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors" aria-label={t('clearSearch')}>
-            <X className="w-4 h-4" />
+        <div className="absolute inset-y-0 right-3 flex items-center gap-1">
+          {query && (
+            <button onClick={() => setQuery('')} className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors" aria-label={t('clearSearch')}>
+              <X className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleVoice}
+            disabled={voiceProcessing}
+            className={`p-1.5 rounded-lg transition-colors ${
+              voiceListening
+                ? 'text-rose-500 bg-rose-50 dark:bg-rose-900/30 animate-pulse'
+                : 'text-slate-400 hover:text-royal-600'
+            }`}
+            title={voiceListening ? t('voiceStop') : t('ufVoiceInput')}
+            aria-label={voiceListening ? t('voiceStop') : t('ufVoiceInput')}
+          >
+            {voiceListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </button>
-        )}
+        </div>
       </div>
+      {(voiceListening || voiceProcessing || voiceError) && (
+        <div className="-mt-4 mb-4 px-2 text-xs">
+          {voiceListening && (
+            <span className="text-rose-500 font-medium flex items-center gap-1.5 animate-pulse">
+              <span className="w-2 h-2 rounded-full bg-rose-500" />
+              {t('listening')}
+            </span>
+          )}
+          {voiceProcessing && (
+            <span className="text-royal-600 dark:text-royal-400 font-medium">{t('voiceProcessing')}</span>
+          )}
+          {voiceError && (
+            <div className="text-rose-600 dark:text-rose-400 flex items-center justify-between gap-2">
+              <span>{voiceError}</span>
+              <button type="button" onClick={clearVoiceError} className="font-bold">×</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Category chips */}
       <div className="flex flex-wrap gap-2 mb-6">

@@ -1,7 +1,40 @@
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { Lang, translations, stateTranslations } from '@/data/i18n';
 import { Scheme, UserProfile } from '@/data/schemes';
-import { getLocalizedScheme } from '@/data/schemeTranslations';
+import { getLocalizedScheme, SchemeTranslation } from '@/data/schemeTranslations';
+
+interface LocaleBundle {
+  ui: Record<string, string>;
+  states: Record<string, string>;
+  schemes: Record<string, SchemeTranslation>;
+}
+
+const localeGlob = import.meta.glob<{ default: LocaleBundle }>('../data/locales/*.json');
+
+const localeLoaders: Partial<Record<Lang, () => Promise<{ default: LocaleBundle }>>> = {
+  as: localeGlob['../data/locales/as.json'],
+  bn: localeGlob['../data/locales/bn.json'],
+  brx: localeGlob['../data/locales/brx.json'],
+  doi: localeGlob['../data/locales/doi.json'],
+  gu: localeGlob['../data/locales/gu.json'],
+  kn: localeGlob['../data/locales/kn.json'],
+  ks: localeGlob['../data/locales/ks.json'],
+  kok: localeGlob['../data/locales/kok.json'],
+  mai: localeGlob['../data/locales/mai.json'],
+  ml: localeGlob['../data/locales/ml.json'],
+  mni: localeGlob['../data/locales/mni.json'],
+  mr: localeGlob['../data/locales/mr.json'],
+  ne: localeGlob['../data/locales/ne.json'],
+  or: localeGlob['../data/locales/or.json'],
+  pa: localeGlob['../data/locales/pa.json'],
+  sa: localeGlob['../data/locales/sa.json'],
+  sat: localeGlob['../data/locales/sat.json'],
+  sd: localeGlob['../data/locales/sd.json'],
+  te: localeGlob['../data/locales/te.json'],
+  ur: localeGlob['../data/locales/ur.json'],
+};
+
+const RTL_LANGS: Lang[] = ['ks', 'sd', 'ur'];
 
 type Theme = 'light' | 'dark';
 
@@ -38,6 +71,8 @@ interface AppContextValue {
   tCategory: (cat: string) => string;
   tState: (state: string) => string;
   localizeScheme: (scheme: Scheme) => Scheme;
+  dynamicSchemes?: Record<string, SchemeTranslation>;
+  dynamicUi?: Record<string, string>;
   bookmarks: string[];
   toggleBookmark: (id: string) => void;
   isBookmarked: (id: string) => boolean;
@@ -77,24 +112,6 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const rawNotifications: Record<Lang, { id: string; title: string; body: string; time: string; read: boolean }[]> = {
-  en: [
-    { id: 'n1', title: 'PM-Kisan installment due', body: 'Next ₹2,000 installment window opens in 12 days.', time: '2h ago', read: false },
-    { id: 'n2', title: 'Scholarship deadline', body: 'Pre-Matric SC scholarship closes in 14 days.', time: '5h ago', read: false },
-    { id: 'n3', title: 'New scheme added', body: 'Stand-Up India loan now available for women entrepreneurs.', time: '1d ago', read: true },
-  ],
-  ta: [
-    { id: 'n1', title: 'PM-கிசான் தவணை அறிவிப்பு', body: 'அடுத்த ₹2,000 தவணை இன்னும் 12 நாட்களில் திறக்கப்படுகிறது.', time: '2 மணி நேரம் முன்', read: false },
-    { id: 'n2', title: 'உதவித்தொகை காலக்கெடு', body: 'எஸ்சி மாணவர் மெட்ரிக் முன் உதவித்தொகை இன்னும் 14 நாட்களில் முடிகிறது.', time: '5 மணி நேரம் முன்', read: false },
-    { id: 'n3', title: 'புதிய திட்டம் சேர்க்கப்பட்டது', body: 'பெண் தொழில்முனைவோருக்கான ஸ்டாண்ட்-அப் இந்தியா கடன் இப்போது கிடைக்கிறது.', time: '1 நாள் முன்', read: true },
-  ],
-  hi: [
-    { id: 'n1', title: 'पीएम-किसान किश्त सूचना', body: 'अगली ₹2,000 की किश्त 12 दिनों में जारी होगी।', time: '2 घंटे पहले', read: false },
-    { id: 'n2', title: 'छात्रवृत्ति अंतिम तिथि', body: 'एससी प्री-मैट्रिक छात्रवृत्ति 14 दिनों में बंद हो रही है।', time: '5 घंटे पहले', read: false },
-    { id: 'n3', title: 'नई योजना जोड़ी गई', body: 'महिला उद्यमियों के लिए स्टैंड-अप इंडिया ऋण अब उपलब्ध है।', time: '1 दिन पहले', read: true },
-  ],
-};
-
 export function AppProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     return (localStorage.getItem('schemeai_theme') as Theme) || 'light';
@@ -103,6 +120,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     return (localStorage.getItem('schemeai_lang') as Lang) || 'en';
   });
+
+  const [loadedLocales, setLoadedLocales] = useState<Partial<Record<Lang, LocaleBundle>>>({});
 
   const [token, setToken] = useState<string | null>(() => {
     return localStorage.getItem('schemeai_token') || null;
@@ -230,10 +249,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
+    let active = true;
+    const loader = localeLoaders[lang];
+    if (loader && !loadedLocales[lang]) {
+      loader()
+        .then((mod) => {
+          if (active && mod?.default) {
+            setLoadedLocales((prev) => ({ ...prev, [lang]: mod.default }));
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [lang, loadedLocales]);
+
+  useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = translations[lang]?.pageTitle ?? translations.en.pageTitle;
+    document.documentElement.dir = RTL_LANGS.includes(lang) ? 'rtl' : 'ltr';
+    const currentUi = loadedLocales[lang]?.ui ?? translations[lang];
+    document.title = currentUi?.pageTitle ?? translations.en.pageTitle;
     localStorage.setItem('schemeai_lang', lang);
-  }, [lang]);
+  }, [lang, loadedLocales]);
 
   useEffect(() => {
     localStorage.setItem('schemeai_bookmarks', JSON.stringify(bookmarks));
@@ -255,30 +293,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLangState(l);
   };
 
+  const dynamicBundle = loadedLocales[lang];
+
   const t = (key: string): string => {
-    return translations[lang]?.[key] ?? translations.en?.[key] ?? key;
+    return translations[lang]?.[key] ?? dynamicBundle?.ui?.[key] ?? translations.en?.[key] ?? key;
   };
 
   const tCategory = (cat: string): string => {
     const key = `cat_${cat.replace(/\s+/g, '_')}`;
-    return translations[lang]?.[key] ?? translations.en?.[key] ?? cat;
+    return translations[lang]?.[key] ?? dynamicBundle?.ui?.[key] ?? translations.en?.[key] ?? cat;
   };
 
   const tState = (state: string): string => {
-    return stateTranslations[lang]?.[state] ?? stateTranslations.en?.[state] ?? state;
+    return (
+      stateTranslations[lang]?.[state] ??
+      dynamicBundle?.states?.[state] ??
+      stateTranslations.en?.[state] ??
+      state
+    );
   };
 
   const localizeScheme = (scheme: Scheme): Scheme => {
-    return getLocalizedScheme(scheme, lang);
+    return getLocalizedScheme(scheme, lang, dynamicBundle?.schemes);
   };
 
   const notifications = useMemo(() => {
-    const list = rawNotifications[lang] || rawNotifications.en;
+    const list = [
+      { id: 'n1', title: t('notif1Title'), body: t('notif1Body'), time: t('notif1Time'), read: false },
+      { id: 'n2', title: t('notif2Title'), body: t('notif2Body'), time: t('notif2Time'), read: false },
+      { id: 'n3', title: t('notif3Title'), body: t('notif3Body'), time: t('notif3Time'), read: true },
+    ];
     return list.map((n) => ({
       ...n,
       read: n.read || readNotifIds.includes(n.id),
     }));
-  }, [lang, readNotifIds]);
+  }, [lang, loadedLocales, readNotifIds]);
 
   const markAllRead = () => {
     setReadNotifIds((p) => [...new Set([...p, 'n1', 'n2', 'n3'])]);
@@ -453,6 +502,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       tCategory,
       tState,
       localizeScheme,
+      dynamicSchemes: dynamicBundle?.schemes,
+      dynamicUi: dynamicBundle?.ui,
       bookmarks,
       toggleBookmark: (id) =>
         setBookmarks((p) => (p.includes(id) ? p.filter((b) => b !== id) : [id, ...p])),
@@ -486,6 +537,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       theme,
       lang,
+      loadedLocales,
       bookmarks,
       applied,
       recentlyViewed,

@@ -22,7 +22,7 @@ export default function Footer() {
                 <Sparkles className="w-5 h-5 text-white" />
               </div>
               <span className="font-semibold text-lg">
-                Scheme<span className="gradient-text">AI</span>
+                {t('brandPart1')}<span className="gradient-text">{t('brandPart2')}</span>
               </span>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md leading-relaxed">
@@ -53,7 +53,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-8 pt-6 border-t border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-3 text-sm text-slate-500">
-          <p>© {new Date().getFullYear()} SchemeAI. {t('demoNotice')}</p>
+          <p>© {new Date().getFullYear()} {t('brandPart1')}{t('brandPart2')}. {t('demoNotice')}</p>
           <p className="flex items-center gap-1.5">
             {t('builtWith')}
           </p>

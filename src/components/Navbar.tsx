@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import {
   Sparkles,
   Home,
@@ -15,9 +15,11 @@ import {
   Globe,
   User,
   LogOut,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
-import { Lang, langNames } from '@/data/i18n';
+import { Lang, langNames, langEnglishNames } from '@/data/i18n';
 
 const navItems = [
   { to: '/', label: 'home', icon: Home },
@@ -32,7 +34,15 @@ export default function Navbar() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const langListRef = useRef<HTMLDivElement>(null);
   const profileActive = location.pathname === '/profile';
+
+  const scrollLangList = (dir: 'up' | 'down') => {
+    langListRef.current?.scrollBy({
+      top: dir === 'up' ? -140 : 140,
+      behavior: 'smooth',
+    });
+  };
 
   return (
     <header className="sticky top-0 z-50 glass border-b border-white/40 dark:border-white/5">
@@ -46,7 +56,7 @@ export default function Navbar() {
           </div>
           <div className="leading-tight">
             <span className="font-semibold text-lg tracking-tight">
-              Scheme<span className="gradient-text">AI</span>
+              {t('brandPart1')}<span className="gradient-text">{t('brandPart2')}</span>
             </span>
             <div className="text-[10px] text-slate-500 dark:text-slate-400 -mt-0.5 hidden sm:block whitespace-nowrap">
               {t('logoSub')}
@@ -116,25 +126,51 @@ export default function Navbar() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.96 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-2 w-40 card p-1.5 z-50 shadow-soft-lg"
+                    className="absolute right-0 mt-2 w-56 card p-1.5 z-50 shadow-soft-lg flex flex-col"
                   >
-                    {(Object.keys(langNames) as Lang[]).map((l) => (
-                      <button
-                        key={l}
-                        onClick={() => {
-                          setLang(l);
-                          setLangOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between transition-colors ${
-                          lang === l
-                            ? 'bg-royal-50 dark:bg-royal-900/40 text-royal-700 dark:text-royal-300 font-semibold'
-                            : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <span>{langNames[l]}</span>
-                        {lang === l && <span className="w-2 h-2 rounded-full bg-royal-600" />}
-                      </button>
-                    ))}
+                    <button
+                      type="button"
+                      onClick={() => scrollLangList('up')}
+                      className="w-full py-1 flex items-center justify-center text-slate-400 hover:text-royal-600 dark:hover:text-royal-400 border-b border-slate-100 dark:border-slate-800"
+                      aria-label={t('scrollUp')}
+                      title={t('scrollUp')}
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <div
+                      ref={langListRef}
+                      className="max-h-72 overflow-y-auto scrollbar-visible pr-1 my-1 space-y-0.5"
+                    >
+                      {(Object.keys(langNames) as Lang[]).map((l) => (
+                        <button
+                          key={l}
+                          onClick={() => {
+                            setLang(l);
+                            setLangOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 transition-colors ${
+                            lang === l
+                              ? 'bg-royal-50 dark:bg-royal-900/40 text-royal-700 dark:text-royal-300 font-semibold'
+                              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <span className="truncate">{langNames[l]}</span>
+                          <span className="flex items-center gap-1.5 flex-shrink-0">
+                            <span className="text-[10px] text-slate-400">{langEnglishNames[l]}</span>
+                            {lang === l && <span className="w-2 h-2 rounded-full bg-royal-600" />}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => scrollLangList('down')}
+                      className="w-full py-1 flex items-center justify-center text-slate-400 hover:text-royal-600 dark:hover:text-royal-400 border-t border-slate-100 dark:border-slate-800"
+                      aria-label={t('scrollDown')}
+                      title={t('scrollDown')}
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
                   </motion.div>
                 </>
               )}

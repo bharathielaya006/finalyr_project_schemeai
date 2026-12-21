@@ -15,6 +15,7 @@ import {
   PiggyBank,
   Users,
   Mic,
+  MicOff,
   FileText,
   Languages,
   ScanLine,
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import { searchSchemes, schemes, daysUntil } from '@/data/schemes';
+import { useSpeechToText } from '@/hooks/useSpeechToText';
 
 const floatingIcons = [
   { Icon: GraduationCap, x: '8%', y: '18%', delay: 0 },
@@ -40,12 +42,28 @@ const floatingIcons = [
 ];
 
 export default function HomePage() {
-  const { t, tCategory, localizeScheme, lang } = useApp();
+  const { t, tCategory, localizeScheme, lang, dynamicSchemes, dynamicUi } = useApp();
   const [query, setQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const results = query.trim() ? searchSchemes(query, lang).slice(0, 5) : [];
+  const {
+    listening: voiceListening,
+    processing: voiceProcessing,
+    error: voiceError,
+    clearError: clearVoiceError,
+    toggle: toggleVoice,
+  } = useSpeechToText({
+    lang,
+    t,
+    currentText: query,
+    onTextChange: (val) => {
+      setQuery(val);
+      setShowResults(true);
+    },
+  });
+
+  const results = query.trim() ? searchSchemes(query, lang, dynamicSchemes, dynamicUi).slice(0, 5) : [];
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -115,7 +133,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="overflow-hidden">
+    <div className="overflow-x-hidden">
       {/* Hero */}
       <section className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-16">
         {/* Floating background icons */}
@@ -310,10 +328,43 @@ export default function HomePage() {
               placeholder={t('searchPlaceholder')}
               className="flex-1 bg-transparent outline-none py-3 text-base placeholder:text-slate-400"
             />
+            <button
+              type="button"
+              onClick={toggleVoice}
+              disabled={voiceProcessing}
+              className={`p-2.5 rounded-xl transition-colors ${
+                voiceListening
+                  ? 'text-rose-500 bg-rose-50 dark:bg-rose-900/30 animate-pulse'
+                  : 'text-slate-400 hover:text-royal-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+              title={voiceListening ? t('voiceStop') : t('ufVoiceInput')}
+              aria-label={voiceListening ? t('voiceStop') : t('ufVoiceInput')}
+            >
+              {voiceListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            </button>
             <button className="btn-primary !p-3" aria-label={t('search')}>
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>
+          {(voiceListening || voiceProcessing || voiceError) && (
+            <div className="px-3 pb-2 text-xs">
+              {voiceListening && (
+                <span className="text-rose-500 font-medium flex items-center gap-1.5 animate-pulse">
+                  <span className="w-2 h-2 rounded-full bg-rose-500" />
+                  {t('listening')}
+                </span>
+              )}
+              {voiceProcessing && (
+                <span className="text-royal-600 dark:text-royal-400 font-medium">{t('voiceProcessing')}</span>
+              )}
+              {voiceError && (
+                <div className="text-rose-600 dark:text-rose-400 flex items-center justify-between gap-2">
+                  <span>{voiceError}</span>
+                  <button type="button" onClick={clearVoiceError} className="font-bold">×</button>
+                </div>
+              )}
+            </div>
+          )}
 
           <AnimatePresence>
             {showResults && results.length > 0 && (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
@@ -15,13 +15,23 @@ import {
   FileCheck2,
   Globe2,
   Globe,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
-import { Lang, langNames } from '@/data/i18n';
+import { Lang, langNames, langEnglishNames } from '@/data/i18n';
 
 export default function AuthGate() {
   const { t, lang, setLang, login, register, mongoStatus } = useApp();
   const [langOpen, setLangOpen] = useState(false);
+  const langListRef = useRef<HTMLDivElement>(null);
+
+  const scrollLangList = (dir: 'up' | 'down') => {
+    langListRef.current?.scrollBy({
+      top: dir === 'up' ? -140 : 140,
+      behavior: 'smooth',
+    });
+  };
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -79,7 +89,7 @@ export default function AuthGate() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-between relative overflow-hidden select-none">
+    <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-between relative overflow-x-hidden select-none">
       {/* Background Decorative Gradients & Glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-royal-600/20 blur-[130px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-emerald-600/20 blur-[130px] pointer-events-none" />
@@ -96,8 +106,8 @@ export default function AuthGate() {
           </div>
           <div>
             <div className="font-bold text-xl tracking-tight text-white flex items-center gap-1.5">
-              <span>Scheme</span>
-              <span className="gradient-text">AI</span>
+              <span>{t('brandPart1')}</span>
+              <span className="gradient-text">{t('brandPart2')}</span>
             </div>
             <p className="text-[11px] text-slate-400">{t('portalSubtitle')}</p>
           </div>
@@ -124,26 +134,52 @@ export default function AuthGate() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.96 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-2 w-40 bg-slate-900 border border-white/10 rounded-2xl p-1.5 z-50 shadow-2xl"
+                    className="absolute right-0 mt-2 w-56 bg-slate-900 border border-white/10 rounded-2xl p-1.5 z-50 shadow-2xl flex flex-col"
                   >
-                    {(Object.keys(langNames) as Lang[]).map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => {
-                          setLang(l);
-                          setLangOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between transition-colors ${
-                          lang === l
-                            ? 'bg-royal-600/30 text-royal-300 font-semibold'
-                            : 'hover:bg-white/5 text-slate-300'
-                        }`}
-                      >
-                        <span>{langNames[l]}</span>
-                        {lang === l && <span className="w-2 h-2 rounded-full bg-royal-400" />}
-                      </button>
-                    ))}
+                    <button
+                      type="button"
+                      onClick={() => scrollLangList('up')}
+                      className="w-full py-1 flex items-center justify-center text-slate-400 hover:text-royal-300 border-b border-white/10"
+                      aria-label={t('scrollUp')}
+                      title={t('scrollUp')}
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <div
+                      ref={langListRef}
+                      className="max-h-72 overflow-y-auto scrollbar-visible pr-1 my-1 space-y-0.5"
+                    >
+                      {(Object.keys(langNames) as Lang[]).map((l) => (
+                        <button
+                          key={l}
+                          type="button"
+                          onClick={() => {
+                            setLang(l);
+                            setLangOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 transition-colors ${
+                            lang === l
+                              ? 'bg-royal-600/30 text-royal-300 font-semibold'
+                              : 'hover:bg-white/5 text-slate-300'
+                          }`}
+                        >
+                          <span className="truncate">{langNames[l]}</span>
+                          <span className="flex items-center gap-1.5 flex-shrink-0">
+                            <span className="text-[10px] text-slate-400">{langEnglishNames[l]}</span>
+                            {lang === l && <span className="w-2 h-2 rounded-full bg-royal-400" />}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => scrollLangList('down')}
+                      className="w-full py-1 flex items-center justify-center text-slate-400 hover:text-royal-300 border-t border-white/10"
+                      aria-label={t('scrollDown')}
+                      title={t('scrollDown')}
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
                   </motion.div>
                 </>
               )}
